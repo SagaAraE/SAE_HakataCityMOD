@@ -26,6 +26,9 @@ public class ItemBlockStationSpeaker extends ItemBlock {
                     ch.isEmpty() ? StatCollector.translateToLocal("sae_hakatacity.gui.none") : ch));
             list.add(StatCollector.translateToLocalFormatted("sae_hakatacity.tooltip.speakerRange",
                     s.getInteger("WX"), s.getInteger("WY"), s.getInteger("WZ")));
+            list.add(StatCollector.translateToLocalFormatted("sae_hakatacity.tooltip.speakerEcho",
+                    StatCollector.translateToLocal(EchoMode.key(
+                            s.hasKey("Echo") ? s.getByte("Echo") : EchoMode.DEFAULT))));
         }
     }
 }

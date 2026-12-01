@@ -36,8 +36,9 @@ public class StationRegistry extends WorldSavedData {
         public final int dim, x, y, z;
         public final String channel;
         public final int widthX, widthY, widthZ;
+        public final byte echo;
 
-        public Entry(int dim, int x, int y, int z, String channel, int widthX, int widthY, int widthZ) {
+        public Entry(int dim, int x, int y, int z, String channel, int widthX, int widthY, int widthZ, byte echo) {
             this.dim = dim;
             this.x = x;
             this.y = y;
@@ -46,6 +47,7 @@ public class StationRegistry extends WorldSavedData {
             this.widthX = widthX;
             this.widthY = widthY;
             this.widthZ = widthZ;
+            this.echo = echo;
         }
     }
 
@@ -78,7 +80,7 @@ public class StationRegistry extends WorldSavedData {
         }
         Entry old = entries.get(k);
         if (old != null && old.channel.equals(e.channel) && old.widthX == e.widthX
-                && old.widthY == e.widthY && old.widthZ == e.widthZ) {
+                && old.widthY == e.widthY && old.widthZ == e.widthZ && old.echo == e.echo) {
             return;
         }
         entries.put(k, e);
@@ -127,7 +129,8 @@ public class StationRegistry extends WorldSavedData {
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound t = list.getCompoundTagAt(i);
             Entry e = new Entry(t.getInteger("Dim"), t.getInteger("X"), t.getInteger("Y"), t.getInteger("Z"),
-                    t.getString("Channel"), t.getInteger("WX"), t.getInteger("WY"), t.getInteger("WZ"));
+                    t.getString("Channel"), t.getInteger("WX"), t.getInteger("WY"), t.getInteger("WZ"),
+                    t.hasKey("Echo") ? EchoMode.clean(t.getByte("Echo")) : EchoMode.DEFAULT);
             if (!e.channel.isEmpty()) {
                 entries.put(key(e.dim, e.x, e.y, e.z), e);
             }
@@ -147,6 +150,7 @@ public class StationRegistry extends WorldSavedData {
             t.setInteger("WX", e.widthX);
             t.setInteger("WY", e.widthY);
             t.setInteger("WZ", e.widthZ);
+            t.setByte("Echo", e.echo);
             list.appendTag(t);
         }
         nbt.setTag("Speakers", list);

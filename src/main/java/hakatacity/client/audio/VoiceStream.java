@@ -32,6 +32,8 @@ public final class VoiceStream {
     // メインスレッドが決める聞こえ方
     public volatile float targetGain;
     public volatile float targetPan;
+    /** 駅放送のエコーの種類（一番大きく聞こえるスピーカーの設定。マイクテストは地下用） */
+    public volatile byte echoMode = hakatacity.broadcast.station.EchoMode.DEFAULT;
 
     // ---- 再生スレッド専用 ----
     boolean started;

@@ -133,6 +133,7 @@ public final class VoiceMixer {
         if (s.fx == null || s.fx.profile != profile) {
             s.fx = new VoiceEffect(profile);
         }
+        s.fx.setEchoMode(s.echoMode);
         boolean echo = s.fx.hasEcho();
         short[] pcm = s.queue.poll();
         if (pcm == null) {

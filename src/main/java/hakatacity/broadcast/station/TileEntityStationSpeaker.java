@@ -7,7 +7,7 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 
-/** 放送スピーカーのデータ：チャンネル名と範囲（ブロックを中心とした X・Y・Z の幅）。 */
+/** 放送スピーカーのデータ：チャンネル名、範囲（ブロックを中心とした X・Y・Z の幅）、エコーの種類。 */
 public class TileEntityStationSpeaker extends TileEntity {
 
     public static final int MAX_CHANNEL_LENGTH = 32;
@@ -18,6 +18,7 @@ public class TileEntityStationSpeaker extends TileEntity {
     private int widthX = DEFAULT_WIDTH_XZ;
     private int widthY = DEFAULT_WIDTH_Y;
     private int widthZ = DEFAULT_WIDTH_XZ;
+    private byte echo = EchoMode.DEFAULT;
 
     /** 読み込み後、最初のtickで登録簿と突き合わせる */
     private boolean synced;
@@ -38,9 +39,14 @@ public class TileEntityStationSpeaker extends TileEntity {
         return widthZ;
     }
 
+    public byte getEcho() {
+        return echo;
+    }
+
     /** 設定を変える（サーバー側）。値は範囲内に収めてから保存し、周りのクライアントと登録簿にも反映する。 */
-    public void applySettings(String newChannel, int wx, int wy, int wz) {
+    public void applySettings(String newChannel, int wx, int wy, int wz, int echoMode) {
         channel = cleanChannel(newChannel);
+        echo = EchoMode.clean(echoMode);
         int max = ServerConfig.stationMaxWidth;
         widthX = clamp(wx, 1, max);
         widthY = clamp(wy, 1, max);
@@ -70,7 +76,7 @@ public class TileEntityStationSpeaker extends TileEntity {
             return;
         }
         StationRegistry.get(worldObj).put(new StationRegistry.Entry(worldObj.provider.dimensionId,
-                xCoord, yCoord, zCoord, channel, widthX, widthY, widthZ));
+                xCoord, yCoord, zCoord, channel, widthX, widthY, widthZ, echo));
     }
 
     /** 壊されたとき（サーバー側）。 */
@@ -116,6 +122,7 @@ public class TileEntityStationSpeaker extends TileEntity {
         widthX = nbt.hasKey("WX") ? Math.max(1, nbt.getInteger("WX")) : DEFAULT_WIDTH_XZ;
         widthY = nbt.hasKey("WY") ? Math.max(1, nbt.getInteger("WY")) : DEFAULT_WIDTH_Y;
         widthZ = nbt.hasKey("WZ") ? Math.max(1, nbt.getInteger("WZ")) : DEFAULT_WIDTH_XZ;
+        echo = nbt.hasKey("Echo") ? EchoMode.clean(nbt.getByte("Echo")) : EchoMode.DEFAULT;
     }
 
     private void writeSettings(NBTTagCompound nbt) {
@@ -123,6 +130,7 @@ public class TileEntityStationSpeaker extends TileEntity {
         nbt.setInteger("WX", widthX);
         nbt.setInteger("WY", widthY);
         nbt.setInteger("WZ", widthZ);
+        nbt.setByte("Echo", echo);
     }
 
     @Override

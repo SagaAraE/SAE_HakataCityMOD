@@ -3,6 +3,7 @@ package hakatacity.client.audio;
 import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.audio.AdpcmCodec;
 import hakatacity.broadcast.item.ItemStationMic;
+import hakatacity.broadcast.station.EchoMode;
 import hakatacity.broadcast.train.TrainCompat;
 import hakatacity.client.ClientConfig;
 import hakatacity.network.MsgVoiceOut;
@@ -62,7 +63,8 @@ public final class ClientVoice {
         } else {
             int[][] sp = new int[m.spX.length][];
             for (int i = 0; i < sp.length; i++) {
-                sp[i] = new int[] {m.spX[i], m.spY[i], m.spZ[i], m.spWX[i], m.spWY[i], m.spWZ[i]};
+                sp[i] = new int[] {m.spX[i], m.spY[i], m.spZ[i], m.spWX[i], m.spWY[i], m.spWZ[i],
+                        i < m.spEcho.length ? m.spEcho[i] : EchoMode.DEFAULT};
             }
             s.speakers = sp;
             s.edgeGain = m.edgeGain;
@@ -173,6 +175,9 @@ public final class ClientVoice {
                 float[] gp = stationGain(s, x, y, z, player.rotationYaw);
                 s.targetGain = gp[0] * (ClientConfig.stationVolume / 100F) * master;
                 s.targetPan = gp[1];
+                if (gp[2] >= 0F) {
+                    s.echoMode = (byte) gp[2];
+                }
             }
         }
     }
@@ -206,12 +211,14 @@ public final class ClientVoice {
         return best;
     }
 
-    /** 駅放送の {音量(0〜1), 左右の寄り(-1〜1)}。 */
+    /** 駅放送の {音量(0〜1), 左右の寄り(-1〜1), 一番大きく聞こえるスピーカーのエコーの種類（無ければ -1）}。 */
     private static float[] stationGain(VoiceStream s, double x, double y, double z, float yaw) {
         int[][] sps = s.speakers;
         float edge = s.edgeGain;
         double sumSq = 0.0D;
         double dirX = 0.0D, dirZ = 0.0D;
+        double bestG = 0.0D;
+        int bestEcho = -1;
         for (int[] sp : sps) {
             double cx = sp[0] + 0.5D, cy = sp[1] + 0.5D, cz = sp[2] + 0.5D;
             double hx = sp[3] / 2.0D, hy = sp[4] / 2.0D, hz = sp[5] / 2.0D;
@@ -238,6 +245,10 @@ public final class ClientVoice {
                 double frac = Math.min(1.0D, d / Math.max(t, 0.5D));
                 g = edge > 0F ? Math.pow(edge, frac) : 1.0D - frac;
             }
+            if (g > bestG) {
+                bestG = g;
+                bestEcho = sp.length > 6 ? sp[6] : EchoMode.DEFAULT;
+            }
             double g2 = g * g;
             sumSq += g2;
             double hd = Math.sqrt(dx * dx + dz * dz);
@@ -254,6 +265,6 @@ public final class ClientVoice {
             double dot = (dirX * rightX + dirZ * rightZ) / sumSq;
             pan = (float) Math.max(-1.0D, Math.min(1.0D, dot)) * MAX_PAN;
         }
-        return new float[] {gain, pan};
+        return new float[] {gain, pan, bestEcho};
     }
 }

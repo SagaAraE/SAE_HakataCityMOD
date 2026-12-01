@@ -13,6 +13,7 @@ sae_hakatacity.tooltip.channel=§aChannel: %s
 sae_hakatacity.tooltip.noChannel=§cNo channel set
 sae_hakatacity.tooltip.speakerChannel=§aChannel: %s
 sae_hakatacity.tooltip.speakerRange=§7Range: %sx%sx%s (preset)
+sae_hakatacity.tooltip.speakerEcho=§7Echo: %s
 
 sae_hakatacity.hud.trainOnAir=● On air (train)
 sae_hakatacity.hud.stationOnAir=● On air (station)
@@ -42,7 +43,12 @@ sae_hakatacity.gui.copy=Copy
 sae_hakatacity.gui.pasteId=Paste ID
 sae_hakatacity.gui.pasteRange=Paste range
 sae_hakatacity.gui.pasteAll=Paste both
-sae_hakatacity.gui.clip=Copied: %s / %sx%sx%s
+sae_hakatacity.gui.pasteEcho=Paste echo
+sae_hakatacity.gui.echo=Echo: %s
+sae_hakatacity.echo.underground=Underground
+sae_hakatacity.echo.aboveGround=Above ground
+sae_hakatacity.echo.indoor=Indoor (no echo)
+sae_hakatacity.gui.clip=Copied: %s / %sx%sx%s / %s
 sae_hakatacity.gui.clipEmpty=(nothing copied)
 
 sae_hakatacity.msg.noPermission=§cYou are not allowed to broadcast

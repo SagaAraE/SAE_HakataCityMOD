@@ -362,6 +362,7 @@ public class VoiceServer {
                 m.spWX = new short[n];
                 m.spWY = new short[n];
                 m.spWZ = new short[n];
+                m.spEcho = new byte[n];
                 for (int i = 0; i < n; i++) {
                     StationRegistry.Entry sp = near.get(i);
                     m.spX[i] = sp.x;
@@ -370,6 +371,7 @@ public class VoiceServer {
                     m.spWX[i] = (short) sp.widthX;
                     m.spWY[i] = (short) sp.widthY;
                     m.spWZ[i] = (short) sp.widthZ;
+                    m.spEcho[i] = sp.echo;
                 }
                 HakataNetwork.CHANNEL.sendTo(m, l);
                 s.listeners.add(l);

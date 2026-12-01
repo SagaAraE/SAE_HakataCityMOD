@@ -80,7 +80,8 @@ public class BlockStationSpeaker extends BlockContainer {
         if (te instanceof TileEntityStationSpeaker) {
             NBTTagCompound s = stack.getTagCompound().getCompoundTag(TileEntityStationSpeaker.ITEM_TAG);
             ((TileEntityStationSpeaker) te).applySettings(s.getString("Channel"),
-                    s.getInteger("WX"), s.getInteger("WY"), s.getInteger("WZ"));
+                    s.getInteger("WX"), s.getInteger("WY"), s.getInteger("WZ"),
+                    s.hasKey("Echo") ? s.getByte("Echo") : EchoMode.DEFAULT);
         }
     }
 

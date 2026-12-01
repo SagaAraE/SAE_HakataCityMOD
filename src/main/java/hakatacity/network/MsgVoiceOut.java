@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * サーバー → クライアント：放送の音声と、聞こえ方を計算するための位置情報。
  *  車内放送：編成の各車両のエンティティIDと、車両の半分の長さ。漏れる距離。
- *  駅放送：近くの放送スピーカーの位置と範囲（X・Y・Zの幅）。範囲の端での音量。
+ *  駅放送：近くの放送スピーカーの位置と範囲（X・Y・Zの幅）、エコーの種類。範囲の端での音量。
  */
 public class MsgVoiceOut implements IMessage {
 
@@ -32,6 +32,7 @@ public class MsgVoiceOut implements IMessage {
     // 駅放送
     public int[] spX = new int[0], spY = new int[0], spZ = new int[0];
     public short[] spWX = new short[0], spWY = new short[0], spWZ = new short[0];
+    public byte[] spEcho = new byte[0];
     public float edgeGain;
 
     public MsgVoiceOut() {
@@ -65,6 +66,7 @@ public class MsgVoiceOut implements IMessage {
             spWX = new short[c];
             spWY = new short[c];
             spWZ = new short[c];
+            spEcho = new byte[c];
             for (int i = 0; i < c; i++) {
                 spX[i] = buf.readInt();
                 spY[i] = buf.readInt();
@@ -72,6 +74,7 @@ public class MsgVoiceOut implements IMessage {
                 spWX[i] = buf.readShort();
                 spWY[i] = buf.readShort();
                 spWZ[i] = buf.readShort();
+                spEcho[i] = buf.readByte();
             }
         }
     }
@@ -101,6 +104,7 @@ public class MsgVoiceOut implements IMessage {
                 buf.writeShort(spWX[i]);
                 buf.writeShort(spWY[i]);
                 buf.writeShort(spWZ[i]);
+                buf.writeByte(i < spEcho.length ? spEcho[i] : 0);
             }
         }
     }

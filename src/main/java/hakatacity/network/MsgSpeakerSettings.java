@@ -12,17 +12,19 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 
-/** クライアント → サーバー：放送スピーカーの設定（チャンネル名・範囲）を保存する。OPのみ。 */
+/** クライアント → サーバー：放送スピーカーの設定（チャンネル名・範囲・エコー）を保存する。OPのみ。 */
 public class MsgSpeakerSettings implements IMessage {
 
     public int x, y, z;
     public String channel = "";
     public int widthX, widthY, widthZ;
+    public byte echo;
 
     public MsgSpeakerSettings() {
     }
 
-    public MsgSpeakerSettings(int x, int y, int z, String channel, int widthX, int widthY, int widthZ) {
+    public MsgSpeakerSettings(int x, int y, int z, String channel, int widthX, int widthY, int widthZ, byte echo) {
+        this.echo = echo;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -41,6 +43,7 @@ public class MsgSpeakerSettings implements IMessage {
         widthX = buf.readShort();
         widthY = buf.readShort();
         widthZ = buf.readShort();
+        echo = buf.readByte();
     }
 
     @Override
@@ -52,6 +55,7 @@ public class MsgSpeakerSettings implements IMessage {
         buf.writeShort(widthX);
         buf.writeShort(widthY);
         buf.writeShort(widthZ);
+        buf.writeByte(echo);
     }
 
     public static class Handler implements IMessageHandler<MsgSpeakerSettings, IMessage> {
@@ -70,7 +74,7 @@ public class MsgSpeakerSettings implements IMessage {
                     }
                     TileEntity te = player.worldObj.getTileEntity(m.x, m.y, m.z);
                     if (te instanceof TileEntityStationSpeaker) {
-                        ((TileEntityStationSpeaker) te).applySettings(m.channel, m.widthX, m.widthY, m.widthZ);
+                        ((TileEntityStationSpeaker) te).applySettings(m.channel, m.widthX, m.widthY, m.widthZ, m.echo);
                         player.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.speakerSaved",
                                 ((TileEntityStationSpeaker) te).getChannel()));
                     }

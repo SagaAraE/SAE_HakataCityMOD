@@ -2,6 +2,7 @@ package hakatacity.client.audio;
 
 import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.audio.AdpcmCodec;
+import hakatacity.broadcast.station.EchoMode;
 
 /**
  * 放送らしい音にする加工（クライアントの再生側、1人分の音声ごとに1つ）。
@@ -9,17 +10,17 @@ import hakatacity.broadcast.audio.AdpcmCodec;
  *       → 軽い歪み（小さなスピーカーの感じ） → 駅放送だけエコー
  *
  *  ・車内放送：400〜3000Hz に絞り、歪みをやや強めにした、車内スピーカーらしい音
- *  ・駅放送  ：300〜3500Hz で歪みは控えめ、エコーで構内に響く音
+ *  ・駅放送  ：300〜3500Hz で歪みは控えめ、エコー（地下用・地上用・屋内用はスピーカーごとの設定）
  * 強さはいまは固定。
  */
 final class VoiceEffect {
 
     private static final double RATE = AdpcmCodec.SAMPLE_RATE;
 
-    /** 駅放送のエコー：遅れ（サンプル数）、繰り返しの強さ、混ぜる量 */
-    private static final int ECHO_DELAY = (int) (RATE * 0.13D);
-    private static final float ECHO_FEEDBACK = 0.3F;
-    private static final float ECHO_WET = 0.25F;
+    /** エコーのバッファの長さ（一番長い遅れが入る長さ） */
+    private static final int ECHO_BUF = (int) (RATE * 0.2D);
+    /** エコーの設定が変わったとき、なめらかに移る速さ（1サンプルあたり。約0.15秒で移る） */
+    private static final double ECHO_SMOOTH = 1.0D / (RATE * 0.15D);
 
     /** コンプレッサー：これより大きい音を ratio 分の1 の割合で抑え、makeup 倍で全体を戻す */
     private static final double COMP_THRESHOLD = 0.1D;
@@ -35,6 +36,9 @@ final class VoiceEffect {
     private final double driveNorm;
     private final float[] echoBuf;
     private int echoPos;
+    private byte echoMode = -1;
+    private double echoWet, echoFeedback, echoDelay;
+    private double targetWet, targetFeedback, targetDelay;
     private double env;
 
     VoiceEffect(byte profile) {
@@ -50,11 +54,29 @@ final class VoiceEffect {
         presence = station ? Biquad.peak(2500.0D, 1.0D, 3.0D) : Biquad.peak(2200.0D, 1.0D, 5.0D);
         drive = station ? 1.4D : 2.0D;
         driveNorm = Math.tanh(drive);
-        echoBuf = station ? new float[ECHO_DELAY] : null;
+        echoBuf = station ? new float[ECHO_BUF] : null;
     }
 
+    /** エコーの種類を変える（駅放送のみ）。量と遅れは少しずつ移す。 */
+    void setEchoMode(byte mode) {
+        if (echoBuf == null || mode == echoMode) {
+            return;
+        }
+        boolean first = echoMode < 0;
+        echoMode = mode;
+        targetWet = EchoMode.wet(mode);
+        targetFeedback = EchoMode.feedback(mode);
+        targetDelay = EchoMode.delaySec(mode) * RATE;
+        if (first) {
+            echoWet = targetWet;
+            echoFeedback = targetFeedback;
+            echoDelay = targetDelay;
+        }
+    }
+
+    /** エコーが鳴っている（または鳴る設定）か。声が途切れたあと残響を鳴らすかの判断に使う。 */
     boolean hasEcho() {
-        return echoBuf != null;
+        return echoBuf != null && (targetWet > 0.0D || echoWet > 0.001D);
     }
 
     /** 1サンプル（-1〜1）を加工する。 */
@@ -74,11 +96,21 @@ final class VoiceEffect {
         y = Math.tanh(drive * y) / driveNorm;
 
         if (echoBuf != null) {
-            // 0.13秒遅れの音を、少しずつ小さくしながら繰り返す
-            float delayed = echoBuf[echoPos];
-            echoBuf[echoPos] = (float) y + delayed * ECHO_FEEDBACK;
-            echoPos = (echoPos + 1) % ECHO_DELAY;
-            y += delayed * ECHO_WET;
+            echoWet += (targetWet - echoWet) * ECHO_SMOOTH;
+            echoFeedback += (targetFeedback - echoFeedback) * ECHO_SMOOTH;
+            echoDelay += Math.signum(targetDelay - echoDelay) * Math.min(Math.abs(targetDelay - echoDelay), 0.1D);
+            // 遅れた音を、少しずつ小さくしながら繰り返す（遅れは小数でも読めるよう2点の間をとる）
+            double readPos = echoPos - echoDelay;
+            while (readPos < 0.0D) {
+                readPos += ECHO_BUF;
+            }
+            int i0 = (int) readPos;
+            double frac = readPos - i0;
+            int i1 = (i0 + 1) % ECHO_BUF;
+            double delayed = echoBuf[i0] * (1.0D - frac) + echoBuf[i1] * frac;
+            echoBuf[echoPos] = (float) (y + delayed * echoFeedback);
+            echoPos = (echoPos + 1) % ECHO_BUF;
+            y += delayed * echoWet;
         }
         return y;
     }

@@ -13,6 +13,7 @@ sae_hakatacity.tooltip.channel=§aチャンネル: %s
 sae_hakatacity.tooltip.noChannel=§cチャンネル未設定
 sae_hakatacity.tooltip.speakerChannel=§aチャンネル: %s
 sae_hakatacity.tooltip.speakerRange=§7範囲: %s×%s×%s（設定入り）
+sae_hakatacity.tooltip.speakerEcho=§7エコー: %s
 
 sae_hakatacity.hud.trainOnAir=● 車内放送中
 sae_hakatacity.hud.stationOnAir=● 駅放送中
@@ -42,7 +43,12 @@ sae_hakatacity.gui.copy=コピー
 sae_hakatacity.gui.pasteId=IDのみ貼付
 sae_hakatacity.gui.pasteRange=範囲のみ貼付
 sae_hakatacity.gui.pasteAll=ID/範囲貼付
-sae_hakatacity.gui.clip=コピー中: %s / %s×%s×%s
+sae_hakatacity.gui.pasteEcho=エコーのみ貼付
+sae_hakatacity.gui.echo=エコー: %s
+sae_hakatacity.echo.underground=地下用
+sae_hakatacity.echo.aboveGround=地上用
+sae_hakatacity.echo.indoor=屋内用（エコーなし）
+sae_hakatacity.gui.clip=コピー中: %s / %s×%s×%s / %s
 sae_hakatacity.gui.clipEmpty=（コピーした設定はありません）
 
 sae_hakatacity.msg.noPermission=§c放送する権限がありません
