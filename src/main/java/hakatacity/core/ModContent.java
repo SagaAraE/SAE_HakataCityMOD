@@ -1,0 +1,41 @@
+package hakatacity.core;
+
+import cpw.mods.fml.common.registry.GameRegistry;
+import hakatacity.broadcast.item.ItemConductorMic;
+import hakatacity.broadcast.item.ItemStationMic;
+import hakatacity.broadcast.station.BlockStationSpeaker;
+import hakatacity.broadcast.station.TileEntityStationSpeaker;
+import net.minecraft.block.Block;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.Item;
+
+/** アイテム・ブロックの登録。入手はクリエイティブタブと /give のみ（レシピなし）。 */
+public final class ModContent {
+
+    public static CreativeTabs tab;
+    public static Item conductorMic;
+    public static Item stationMic;
+    public static Block stationSpeaker;
+
+    private ModContent() {
+    }
+
+    public static void register() {
+        tab = new CreativeTabs("sae_hakatacity") {
+            @Override
+            public Item getTabIconItem() {
+                return conductorMic;
+            }
+        };
+
+        conductorMic = new ItemConductorMic();
+        GameRegistry.registerItem(conductorMic, "conductor_mic");
+
+        stationMic = new ItemStationMic();
+        GameRegistry.registerItem(stationMic, "station_mic");
+
+        stationSpeaker = new BlockStationSpeaker();
+        GameRegistry.registerBlock(stationSpeaker, "station_speaker");
+        GameRegistry.registerTileEntity(TileEntityStationSpeaker.class, "sae_hakatacity:station_speaker");
+    }
+}

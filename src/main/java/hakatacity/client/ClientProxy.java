@@ -1,0 +1,65 @@
+package hakatacity.client;
+
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import hakatacity.client.audio.ClientVoice;
+import hakatacity.client.audio.VoiceSender;
+import hakatacity.client.gui.GuiChannelSelect;
+import hakatacity.client.gui.GuiSpeakerSettings;
+import hakatacity.core.CommonProxy;
+import hakatacity.network.MsgVoiceOut;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.common.MinecraftForge;
+
+import java.util.List;
+
+/** クライアント側の初期化（シングルプレイ用にサーバー側の処理も親クラスで登録される）。 */
+public class ClientProxy extends CommonProxy {
+
+    @Override
+    public void preInit(FMLPreInitializationEvent event) {
+        super.preInit(event);
+        ClientConfig.init(event.getSuggestedConfigurationFile());
+    }
+
+    @Override
+    public void init(FMLInitializationEvent event) {
+        super.init(event);
+        ClientEvents.registerKeys();
+        VoiceSender.init();
+        ClientEvents events = new ClientEvents();
+        FMLCommonHandler.instance().bus().register(events); // ClientTickEvent / 切断
+        MinecraftForge.EVENT_BUS.register(events);          // 画面表示・範囲の枠線・ワールドを閉じたとき
+    }
+
+    @Override
+    public void openChannelGui() {
+        Minecraft.getMinecraft().displayGuiScreen(new GuiChannelSelect());
+    }
+
+    @Override
+    public void openSpeakerGui(int x, int y, int z) {
+        Minecraft.getMinecraft().displayGuiScreen(new GuiSpeakerSettings(x, y, z));
+    }
+
+    @Override
+    public void handleVoiceOut(MsgVoiceOut msg) {
+        ClientVoice.onVoiceOut(msg);
+    }
+
+    @Override
+    public void handleVoiceEnd(int speakerId) {
+        ClientVoice.onVoiceEnd(speakerId);
+    }
+
+    @Override
+    public void handleVoiceDenied() {
+        VoiceSender.onDenied();
+    }
+
+    @Override
+    public void handleChannelList(List<String> channels) {
+        GuiChannelSelect.receive(channels);
+    }
+}

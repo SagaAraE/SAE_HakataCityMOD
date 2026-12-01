@@ -1,0 +1,49 @@
+itemGroup.sae_hakatacity=SAE HakataCity
+item.sae_hakatacity.conductor_mic.name=車掌マイク
+item.sae_hakatacity.station_mic.name=駅マイク
+tile.sae_hakatacity.station_speaker.name=駅放送スピーカー
+
+key.categories.sae_hakatacity=SAE HakataCity（放送）
+key.sae_hakatacity.talk=放送（押している間だけ送信）
+key.sae_hakatacity.settings=放送の設定画面
+
+sae_hakatacity.tooltip.conductorMic=§7乗務員室で送信キーを押している間、車内放送
+sae_hakatacity.tooltip.stationMic=§7空中を右クリックでチャンネル選択
+sae_hakatacity.tooltip.channel=§aチャンネル: %s
+sae_hakatacity.tooltip.noChannel=§cチャンネル未設定
+
+sae_hakatacity.hud.trainOnAir=● 車内放送中
+sae_hakatacity.hud.stationOnAir=● 駅放送中
+
+sae_hakatacity.gui.settingsTitle=放送の設定
+sae_hakatacity.gui.device=マイク:
+sae_hakatacity.gui.defaultDevice=既定のデバイス
+sae_hakatacity.gui.micError=マイクを開けませんでした（デバイスを変えてみてください）
+sae_hakatacity.gui.sendVolume=送信音量
+sae_hakatacity.gui.trainVolume=車内放送の受信音量
+sae_hakatacity.gui.stationVolume=駅放送の受信音量
+sae_hakatacity.gui.channelTitle=駅マイクのチャンネル
+sae_hakatacity.gui.currentChannel=現在: %s
+sae_hakatacity.gui.none=（未設定）
+sae_hakatacity.gui.loading=読み込み中…
+sae_hakatacity.gui.noChannels=チャンネルがありません（放送スピーカーに名前を付けてください）
+sae_hakatacity.gui.decide=決定
+sae_hakatacity.gui.save=保存
+sae_hakatacity.gui.speakerTitle=放送スピーカーの設定
+sae_hakatacity.gui.channelName=チャンネル名
+sae_hakatacity.gui.range=範囲（このブロックを中心とした幅、ブロック）
+sae_hakatacity.gui.badNumber=範囲は1以上の整数で入力してください
+
+sae_hakatacity.msg.noPermission=§c放送する権限がありません
+sae_hakatacity.msg.adminOnly=§c放送スピーカーの設定はOPのみ変更できます
+sae_hakatacity.msg.holdConductorMic=§c車掌マイクを手に持ってください
+sae_hakatacity.msg.holdStationMic=§c駅マイクを手に持ってください
+sae_hakatacity.msg.noTrainMod=§c車内放送には KaizPatchX（RTM）が必要です
+sae_hakatacity.msg.notCrewPosition=§c運転台か、先頭・最後尾車両の乗務員室にいるときだけ車内放送できます
+sae_hakatacity.msg.noChannel=§c駅マイクのチャンネルが未設定です（空中を右クリックで選択）
+sae_hakatacity.msg.channelNotFound=§cそのチャンネルの放送スピーカーがありません
+sae_hakatacity.msg.speakerSaved=§a放送スピーカーを設定しました（チャンネル: %s）
+sae_hakatacity.msg.modeIsOp=放送できる人: OPのみ
+sae_hakatacity.msg.modeIsAll=放送できる人: 全員
+sae_hakatacity.msg.modeSetOp=§e[放送] OPのみ放送できるように切り替えました
+sae_hakatacity.msg.modeSetAll=§e[放送] 全員が放送できるように切り替えました

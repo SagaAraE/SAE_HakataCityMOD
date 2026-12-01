@@ -1,0 +1,60 @@
+package hakatacity.core;
+
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import hakatacity.broadcast.server.VoiceServer;
+import hakatacity.broadcast.train.TrainCompat;
+import hakatacity.network.HakataNetwork;
+import hakatacity.network.MsgVoiceOut;
+
+import java.util.List;
+
+/**
+ * サーバー・クライアント共通の初期化。専用サーバーではこのクラスがそのまま使われる。
+ * クライアントだけの処理（画面・音声の再生）は ClientProxy で上書きする。
+ */
+public class CommonProxy {
+
+    public void preInit(FMLPreInitializationEvent event) {
+        ServerConfig.init(event.getModConfigurationDirectory());
+        ModContent.register();
+        HakataNetwork.init();
+    }
+
+    public void init(FMLInitializationEvent event) {
+        FMLCommonHandler.instance().bus().register(new PermissionTracker()); // PlayerTickEvent / ログイン
+        FMLCommonHandler.instance().bus().register(new VoiceServer());       // ServerTickEvent / ログアウト
+    }
+
+    public void postInit(FMLPostInitializationEvent event) {
+        TrainCompat.init();
+    }
+
+    // ---- クライアント専用の処理（サーバーでは何もしない） ----
+
+    /** 駅マイクのチャンネル選択画面を開く。 */
+    public void openChannelGui() {
+    }
+
+    /** 放送スピーカーの設定画面を開く。 */
+    public void openSpeakerGui(int x, int y, int z) {
+    }
+
+    /** 届いた放送を再生する。 */
+    public void handleVoiceOut(MsgVoiceOut msg) {
+    }
+
+    /** 放送が終わった。 */
+    public void handleVoiceEnd(int speakerId) {
+    }
+
+    /** サーバーに放送を断られた（自分の送信を止める）。 */
+    public void handleVoiceDenied() {
+    }
+
+    /** チャンネル一覧が届いた。 */
+    public void handleChannelList(List<String> channels) {
+    }
+}

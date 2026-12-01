@@ -1,0 +1,213 @@
+package hakatacity.client.audio;
+
+import hakatacity.broadcast.BroadcastType;
+import hakatacity.broadcast.audio.AdpcmCodec;
+import hakatacity.broadcast.train.TrainCompat;
+import hakatacity.client.ClientConfig;
+import hakatacity.network.MsgVoiceOut;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import net.minecraft.client.audio.SoundCategory;
+import net.minecraft.entity.Entity;
+import net.minecraft.world.World;
+
+import java.util.Iterator;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 放送の受信（クライアント）。
+ * 届いた音声を人ごとの VoiceStream に積み、毎tick、自分の位置から音量と左右の寄りを計算する。
+ *  ・車内放送：編成のどれかの車両の中なら100%。外では離れるほど小さく、漏れる距離で0
+ *  ・駅放送：範囲内にあるスピーカーごとに、近いほど大きく範囲の端で edgeGain になる量を求めて合成
+ *            （2乗和の平方根、上限1）。聞こえる方向は、寄与の大きいスピーカーの方へ少し寄せる
+ */
+public final class ClientVoice {
+
+    /** 遅れがこれ以上たまったら古いものを捨てる（20ms単位） */
+    private static final int MAX_QUEUE = 12;
+    private static final int TRIM_TO = 6;
+    /** 届かなくなってから片付けるまで */
+    private static final long STALE_MS = 3000L;
+    /** 左右の寄りの最大（-1〜1 のうち） */
+    private static final float MAX_PAN = 0.4F;
+
+    public static final Map<Integer, VoiceStream> STREAMS = new ConcurrentHashMap<Integer, VoiceStream>();
+
+    private ClientVoice() {
+    }
+
+    // ---------------------------------------------------------------- 通信スレッドから
+
+    public static void onVoiceOut(MsgVoiceOut m) {
+        VoiceStream s = STREAMS.get(m.speakerId);
+        if (s == null || (s.ended && s.queue.isEmpty())) {
+            s = new VoiceStream(m.speakerId);
+            STREAMS.put(m.speakerId, s);
+        }
+        s.type = m.type;
+        if (m.type == BroadcastType.TRAIN) {
+            s.carIds = m.carIds;
+            s.halfLengths = m.halfLengths;
+            s.leak = m.leak;
+        } else {
+            int[][] sp = new int[m.spX.length][];
+            for (int i = 0; i < sp.length; i++) {
+                sp[i] = new int[] {m.spX[i], m.spY[i], m.spZ[i], m.spWX[i], m.spWY[i], m.spWZ[i]};
+            }
+            s.speakers = sp;
+            s.edgeGain = m.edgeGain;
+        }
+        for (int i = 0; i < m.frames.size(); i++) {
+            int seq = m.firstSeq + i;
+            if (s.lastSeq >= 0 && seq <= s.lastSeq && s.lastSeq - seq < 1000) {
+                continue; // 古い・重複
+            }
+            short[] pcm = AdpcmCodec.decode(m.frames.get(i));
+            if (pcm == null) {
+                continue;
+            }
+            if (s.lastSeq >= 0 && seq > s.lastSeq + 1 && seq - s.lastSeq <= 5) {
+                for (int k = s.lastSeq + 1; k < seq; k++) {
+                    s.queue.add(new short[AdpcmCodec.FRAME_SAMPLES]); // 抜けた分は無音で埋める
+                }
+            }
+            s.lastSeq = seq;
+            s.queue.add(pcm);
+        }
+        while (s.queue.size() > MAX_QUEUE) {
+            while (s.queue.size() > TRIM_TO) {
+                s.queue.poll();
+            }
+        }
+        s.ended = false;
+        s.lastPacketMs = System.currentTimeMillis();
+        VoiceMixer.ensureRunning();
+    }
+
+    public static void onVoiceEnd(int speakerId) {
+        VoiceStream s = STREAMS.get(speakerId);
+        if (s != null) {
+            s.ended = true;
+        }
+    }
+
+    public static void clear() {
+        STREAMS.clear();
+    }
+
+    // ---------------------------------------------------------------- メインスレッド（毎tick）
+
+    public static void tick() {
+        if (STREAMS.isEmpty()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityClientPlayerMP player = mc.thePlayer;
+        World world = mc.theWorld;
+        long now = System.currentTimeMillis();
+        float master = mc.gameSettings.getSoundLevel(SoundCategory.MASTER);
+        Iterator<VoiceStream> it = STREAMS.values().iterator();
+        while (it.hasNext()) {
+            VoiceStream s = it.next();
+            if (now - s.lastPacketMs > STALE_MS && (s.ended || s.queue.isEmpty())) {
+                it.remove();
+                continue;
+            }
+            if (player == null || world == null) {
+                s.targetGain = 0F;
+                continue;
+            }
+            // 1.7.10 のクライアントでは posY が目の高さ
+            double x = player.posX, y = player.posY, z = player.posZ;
+            if (s.type == BroadcastType.TRAIN) {
+                s.targetGain = trainGain(world, s, x, y, z) * (ClientConfig.trainVolume / 100F) * master;
+                s.targetPan = 0F;
+            } else {
+                float[] gp = stationGain(s, x, y, z, player.rotationYaw);
+                s.targetGain = gp[0] * (ClientConfig.stationVolume / 100F) * master;
+                s.targetPan = gp[1];
+            }
+        }
+    }
+
+    private static float trainGain(World world, VoiceStream s, double x, double y, double z) {
+        int[] ids = s.carIds;
+        float[] halves = s.halfLengths;
+        float leak = s.leak;
+        float best = 0F;
+        for (int i = 0; i < ids.length && i < halves.length; i++) {
+            Entity car = world.getEntityByID(ids[i]);
+            if (car == null) {
+                continue;
+            }
+            double d = TrainCompat.distanceOutsideCar(car, halves[i], x, y, z);
+            float g;
+            if (d <= 0.0D) {
+                g = 1F;
+            } else if (leak > 0F) {
+                g = (float) Math.max(0.0D, 1.0D - d / leak);
+            } else {
+                g = 0F;
+            }
+            if (g > best) {
+                best = g;
+                if (best >= 1F) {
+                    break;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** 駅放送の {音量(0〜1), 左右の寄り(-1〜1)}。 */
+    private static float[] stationGain(VoiceStream s, double x, double y, double z, float yaw) {
+        int[][] sps = s.speakers;
+        float edge = s.edgeGain;
+        double sumSq = 0.0D;
+        double dirX = 0.0D, dirZ = 0.0D;
+        for (int[] sp : sps) {
+            double cx = sp[0] + 0.5D, cy = sp[1] + 0.5D, cz = sp[2] + 0.5D;
+            double hx = sp[3] / 2.0D, hy = sp[4] / 2.0D, hz = sp[5] / 2.0D;
+            double dx = x - cx, dy = y - cy, dz = z - cz;
+            if (Math.abs(dx) > hx || Math.abs(dy) > hy || Math.abs(dz) > hz) {
+                continue; // 範囲の外
+            }
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double g;
+            if (d < 0.5D) {
+                g = 1.0D;
+            } else {
+                // スピーカーから自分の方向へ伸ばしたとき、範囲の端までの距離
+                double t = Double.MAX_VALUE;
+                if (Math.abs(dx) > 1e-6) {
+                    t = Math.min(t, hx / (Math.abs(dx) / d));
+                }
+                if (Math.abs(dy) > 1e-6) {
+                    t = Math.min(t, hy / (Math.abs(dy) / d));
+                }
+                if (Math.abs(dz) > 1e-6) {
+                    t = Math.min(t, hz / (Math.abs(dz) / d));
+                }
+                double frac = Math.min(1.0D, d / Math.max(t, 0.5D));
+                g = edge > 0F ? Math.pow(edge, frac) : 1.0D - frac;
+            }
+            double g2 = g * g;
+            sumSq += g2;
+            double hd = Math.sqrt(dx * dx + dz * dz);
+            if (hd > 0.5D) {
+                dirX += g2 * (-dx / hd); // 自分 → スピーカーの向き
+                dirZ += g2 * (-dz / hd);
+            }
+        }
+        float gain = (float) Math.min(1.0D, Math.sqrt(sumSq));
+        float pan = 0F;
+        if (sumSq > 0.0D) {
+            double yr = Math.toRadians(yaw);
+            double rightX = -Math.cos(yr), rightZ = -Math.sin(yr); // 自分の右手の向き
+            double dot = (dirX * rightX + dirZ * rightZ) / sumSq;
+            pan = (float) Math.max(-1.0D, Math.min(1.0D, dot)) * MAX_PAN;
+        }
+        return new float[] {gain, pan};
+    }
+}

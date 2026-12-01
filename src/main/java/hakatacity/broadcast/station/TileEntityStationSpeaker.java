@@ -1,0 +1,129 @@
+package hakatacity.broadcast.station;
+
+import hakatacity.core.ServerConfig;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraft.tileentity.TileEntity;
+
+/** 放送スピーカーのデータ：チャンネル名と範囲（ブロックを中心とした X・Y・Z の幅）。 */
+public class TileEntityStationSpeaker extends TileEntity {
+
+    public static final int MAX_CHANNEL_LENGTH = 32;
+    public static final int DEFAULT_WIDTH_XZ = 16;
+    public static final int DEFAULT_WIDTH_Y = 6;
+
+    private String channel = "";
+    private int widthX = DEFAULT_WIDTH_XZ;
+    private int widthY = DEFAULT_WIDTH_Y;
+    private int widthZ = DEFAULT_WIDTH_XZ;
+
+    /** 読み込み後、最初のtickで登録簿と突き合わせる */
+    private boolean synced;
+
+    public String getChannel() {
+        return channel;
+    }
+
+    public int getWidthX() {
+        return widthX;
+    }
+
+    public int getWidthY() {
+        return widthY;
+    }
+
+    public int getWidthZ() {
+        return widthZ;
+    }
+
+    /** 設定を変える（サーバー側）。値は範囲内に収めてから保存し、周りのクライアントと登録簿にも反映する。 */
+    public void applySettings(String newChannel, int wx, int wy, int wz) {
+        channel = cleanChannel(newChannel);
+        int max = ServerConfig.stationMaxWidth;
+        widthX = clamp(wx, 1, max);
+        widthY = clamp(wy, 1, max);
+        widthZ = clamp(wz, 1, max);
+        markDirty();
+        if (worldObj != null) {
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
+        syncRegistry();
+    }
+
+    public static String cleanChannel(String s) {
+        if (s == null) {
+            return "";
+        }
+        s = s.replace('§', ' ').trim();
+        return s.length() > MAX_CHANNEL_LENGTH ? s.substring(0, MAX_CHANNEL_LENGTH) : s;
+    }
+
+    private static int clamp(int v, int min, int max) {
+        return v < min ? min : (v > max ? max : v);
+    }
+
+    /** 登録簿へ反映する（サーバー側）。 */
+    public void syncRegistry() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        StationRegistry.get(worldObj).put(new StationRegistry.Entry(worldObj.provider.dimensionId,
+                xCoord, yCoord, zCoord, channel, widthX, widthY, widthZ));
+    }
+
+    /** 壊されたとき（サーバー側）。 */
+    public void unregister() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        StationRegistry.get(worldObj).remove(worldObj.provider.dimensionId, xCoord, yCoord, zCoord);
+    }
+
+    @Override
+    public void updateEntity() {
+        if (!synced && worldObj != null && !worldObj.isRemote) {
+            synced = true;
+            syncRegistry();
+        }
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound nbt) {
+        super.readFromNBT(nbt);
+        readSettings(nbt);
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound nbt) {
+        super.writeToNBT(nbt);
+        writeSettings(nbt);
+    }
+
+    private void readSettings(NBTTagCompound nbt) {
+        channel = cleanChannel(nbt.getString("Channel"));
+        widthX = nbt.hasKey("WX") ? Math.max(1, nbt.getInteger("WX")) : DEFAULT_WIDTH_XZ;
+        widthY = nbt.hasKey("WY") ? Math.max(1, nbt.getInteger("WY")) : DEFAULT_WIDTH_Y;
+        widthZ = nbt.hasKey("WZ") ? Math.max(1, nbt.getInteger("WZ")) : DEFAULT_WIDTH_XZ;
+    }
+
+    private void writeSettings(NBTTagCompound nbt) {
+        nbt.setString("Channel", channel);
+        nbt.setInteger("WX", widthX);
+        nbt.setInteger("WY", widthY);
+        nbt.setInteger("WZ", widthZ);
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        NBTTagCompound nbt = new NBTTagCompound();
+        writeSettings(nbt);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 1, nbt);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
+        readSettings(pkt.func_148857_g());
+    }
+}

@@ -1,0 +1,420 @@
+package hakatacity.broadcast.server;
+
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import hakatacity.broadcast.BroadcastType;
+import hakatacity.broadcast.item.ItemConductorMic;
+import hakatacity.broadcast.item.ItemStationMic;
+import hakatacity.broadcast.station.StationRegistry;
+import hakatacity.broadcast.train.TrainCompat;
+import hakatacity.core.BroadcastPermission;
+import hakatacity.core.ServerConfig;
+import hakatacity.core.ServerTasks;
+import hakatacity.network.HakataNetwork;
+import hakatacity.network.MsgVoiceDenied;
+import hakatacity.network.MsgVoiceEndOut;
+import hakatacity.network.MsgVoiceFrames;
+import hakatacity.network.MsgVoiceOut;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.world.WorldServer;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/**
+ * 放送の中継（サーバー側）。
+ * 通信スレッドから届いた「開始・音声・終了」をいったん待ち行列に積み、サーバーのtickで処理する。
+ *  ・開始時と5tickごとに、権限・手に持ったマイク・車掌の位置（車内放送）を確認する。満たさなければ止める
+ *  ・音声は、聞かせる相手（車内放送：編成の近く、駅放送：そのチャンネルのスピーカーの範囲内）にだけ送る
+ *  ・放送している本人には送らない
+ */
+public class VoiceServer {
+
+    private static final int KIND_START = 0;
+    private static final int KIND_FRAMES = 1;
+    private static final int KIND_END = 2;
+
+    /** 確認の間隔（tick） */
+    private static final int CHECK_TICKS = 5;
+    /** 音声が途切れてから放送を終わりにするまで（tick） */
+    private static final int TIMEOUT_TICKS = 40;
+    /** 1秒（20tick）あたりに受け付ける音声の数の上限（本来は50） */
+    private static final int MAX_FRAMES_PER_SECOND = 70;
+    /** 車内放送の相手を探すときの余裕（ブロック） */
+    private static final double TRAIN_SEARCH_MARGIN = 3.0D;
+    /** 駅放送で、範囲より少し外の人にも送っておく余裕（ブロック。動いた直後に途切れないように） */
+    private static final double STATION_SEND_MARGIN = 2.0D;
+    /** 1人に送るスピーカーの数の上限 */
+    private static final int MAX_SPEAKERS_PER_LISTENER = 64;
+
+    private static final class Event {
+        final EntityPlayerMP player;
+        final int kind;
+        final byte type;
+        final int seq;
+        final List<byte[]> frames;
+
+        Event(EntityPlayerMP player, int kind, byte type, int seq, List<byte[]> frames) {
+            this.player = player;
+            this.kind = kind;
+            this.type = type;
+            this.seq = seq;
+            this.frames = frames;
+        }
+    }
+
+    private static final class Session {
+        final EntityPlayerMP player;
+        final byte type;
+        String channel = "";
+        List<Entity> cars = new ArrayList<Entity>();
+        float[] halfLengths = new float[0];
+        final List<byte[]> pending = new ArrayList<byte[]>();
+        int pendingSeq = -1;
+        int lastFrameTick;
+        int windowStart;
+        int windowCount;
+        /** これまでに音声を送った相手（終了の知らせを送るため） */
+        final Set<EntityPlayerMP> listeners = new HashSet<EntityPlayerMP>();
+
+        Session(EntityPlayerMP player, byte type) {
+            this.player = player;
+            this.type = type;
+        }
+    }
+
+    private static final ConcurrentLinkedQueue<Event> EVENTS = new ConcurrentLinkedQueue<Event>();
+    private static final Map<UUID, Session> SESSIONS = new HashMap<UUID, Session>();
+    private static int tick;
+    private static boolean recheckRequested;
+
+    // ---------------------------------------------------------------- 通信スレッドから
+
+    public static void onStart(EntityPlayerMP player, byte type) {
+        EVENTS.add(new Event(player, KIND_START, type, 0, null));
+    }
+
+    public static void onFrames(EntityPlayerMP player, int seq, List<byte[]> frames) {
+        EVENTS.add(new Event(player, KIND_FRAMES, (byte) 0, seq, frames));
+    }
+
+    public static void onEnd(EntityPlayerMP player) {
+        EVENTS.add(new Event(player, KIND_END, (byte) 0, 0, null));
+    }
+
+    /** /hosomod で切り替えた直後に呼ぶ。次のtickで全員の放送を確認し直す。 */
+    public static void recheckAll() {
+        recheckRequested = true;
+    }
+
+    // ---------------------------------------------------------------- サーバーのtick
+
+    @SubscribeEvent
+    public void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        tick++;
+        ServerTasks.runAll();
+
+        Event e;
+        int guard = 0;
+        while ((e = EVENTS.poll()) != null && guard++ < 5000) {
+            handle(e);
+        }
+
+        boolean recheck = recheckRequested;
+        recheckRequested = false;
+        Iterator<Session> it = SESSIONS.values().iterator();
+        List<Session> ended = new ArrayList<Session>();
+        while (it.hasNext()) {
+            Session s = it.next();
+            if (tick - s.lastFrameTick > TIMEOUT_TICKS || s.player.isDead
+                    || s.player.playerNetServerHandler == null) {
+                ended.add(s);
+                it.remove();
+                continue;
+            }
+            if (recheck || tick % CHECK_TICKS == 0) {
+                String reason = validate(s);
+                if (reason != null) {
+                    deny(s.player, reason);
+                    ended.add(s);
+                    it.remove();
+                    continue;
+                }
+            }
+            if (!s.pending.isEmpty()) {
+                relay(s);
+                s.pending.clear();
+                s.pendingSeq = -1;
+            }
+        }
+        for (Session s : ended) {
+            finish(s);
+        }
+    }
+
+    private static void handle(Event e) {
+        UUID id = e.player.getUniqueID();
+        if (e.kind == KIND_START) {
+            Session old = SESSIONS.remove(id);
+            if (old != null) {
+                finish(old);
+            }
+            if (!BroadcastType.isValid(e.type)) {
+                return;
+            }
+            Session s = new Session(e.player, e.type);
+            s.lastFrameTick = tick;
+            s.windowStart = tick;
+            String reason = validate(s);
+            if (reason != null) {
+                deny(e.player, reason);
+                return;
+            }
+            SESSIONS.put(id, s);
+        } else if (e.kind == KIND_FRAMES) {
+            Session s = SESSIONS.get(id);
+            if (s == null || e.frames == null || e.frames.isEmpty()) {
+                return;
+            }
+            if (tick - s.windowStart >= 20) {
+                s.windowStart = tick;
+                s.windowCount = 0;
+            }
+            s.lastFrameTick = tick;
+            for (byte[] f : e.frames) {
+                if (s.windowCount >= MAX_FRAMES_PER_SECOND || s.pending.size() >= MsgVoiceFrames.MAX_FRAMES) {
+                    break; // 多すぎる分は捨てる
+                }
+                if (s.pendingSeq < 0) {
+                    s.pendingSeq = e.seq;
+                }
+                s.pending.add(f);
+                s.windowCount++;
+            }
+        } else if (e.kind == KIND_END) {
+            Session s = SESSIONS.remove(id);
+            if (s != null) {
+                if (!s.pending.isEmpty()) {
+                    relay(s);
+                }
+                finish(s);
+            }
+        }
+    }
+
+    /** 放送を続けてよいか確認する。だめなら理由（翻訳キー）を返す。車内放送ならここで編成を調べ直す。 */
+    private static String validate(Session s) {
+        EntityPlayerMP p = s.player;
+        if (!BroadcastPermission.canBroadcast(p)) {
+            return "sae_hakatacity.msg.noPermission";
+        }
+        ItemStack held = p.getHeldItem();
+        if (s.type == BroadcastType.TRAIN) {
+            if (held == null || !(held.getItem() instanceof ItemConductorMic)) {
+                return "sae_hakatacity.msg.holdConductorMic";
+            }
+            if (!TrainCompat.available()) {
+                return "sae_hakatacity.msg.noTrainMod";
+            }
+            Entity car = TrainCompat.findConductorCar(p, ServerConfig.conductorZone);
+            if (car == null) {
+                return "sae_hakatacity.msg.notCrewPosition";
+            }
+            s.cars = TrainCompat.getFormationCars(car);
+            s.halfLengths = new float[s.cars.size()];
+            for (int i = 0; i < s.cars.size(); i++) {
+                s.halfLengths[i] = TrainCompat.getHalfLength(s.cars.get(i));
+            }
+            return null;
+        }
+        if (held == null || !(held.getItem() instanceof ItemStationMic)) {
+            return "sae_hakatacity.msg.holdStationMic";
+        }
+        String ch = ItemStationMic.getChannel(held);
+        if (ch.isEmpty()) {
+            return "sae_hakatacity.msg.noChannel";
+        }
+        if (!StationRegistry.get(p.worldObj).hasChannel(ch)) {
+            return "sae_hakatacity.msg.channelNotFound";
+        }
+        s.channel = ch;
+        return null;
+    }
+
+    private static void deny(EntityPlayerMP player, String reason) {
+        player.addChatMessage(new ChatComponentTranslation(reason));
+        HakataNetwork.CHANNEL.sendTo(new MsgVoiceDenied(), player);
+    }
+
+    /** 放送の終わりを、これまでの相手に知らせる。 */
+    private static void finish(Session s) {
+        MsgVoiceEndOut msg = new MsgVoiceEndOut(s.player.getEntityId());
+        for (EntityPlayerMP l : s.listeners) {
+            if (l.playerNetServerHandler != null && !l.isDead) {
+                HakataNetwork.CHANNEL.sendTo(msg, l);
+            }
+        }
+        s.listeners.clear();
+    }
+
+    // ---------------------------------------------------------------- 聞かせる相手を決めて送る
+
+    private static void relay(Session s) {
+        if (s.type == BroadcastType.TRAIN) {
+            relayTrain(s);
+        } else {
+            relayStation(s);
+        }
+    }
+
+    private static MsgVoiceOut baseMessage(Session s) {
+        MsgVoiceOut m = new MsgVoiceOut();
+        m.speakerId = s.player.getEntityId();
+        m.type = s.type;
+        m.firstSeq = s.pendingSeq;
+        m.frames = new ArrayList<byte[]>(s.pending);
+        return m;
+    }
+
+    private static void relayTrain(Session s) {
+        if (s.cars.isEmpty()) {
+            return;
+        }
+        MsgVoiceOut m = baseMessage(s);
+        m.leak = (float) ServerConfig.trainLeak;
+        m.carIds = new int[s.cars.size()];
+        for (int i = 0; i < s.cars.size(); i++) {
+            m.carIds[i] = s.cars.get(i).getEntityId();
+        }
+        m.halfLengths = s.halfLengths;
+
+        double reach = ServerConfig.trainLeak + TRAIN_SEARCH_MARGIN;
+        for (Object o : s.player.worldObj.playerEntities) {
+            EntityPlayerMP l = (EntityPlayerMP) o;
+            if (l == s.player) {
+                continue;
+            }
+            for (int i = 0; i < s.cars.size(); i++) {
+                Entity car = s.cars.get(i);
+                double r = s.halfLengths[i] + reach;
+                if (l.getDistanceSqToEntity(car) <= r * r) {
+                    HakataNetwork.CHANNEL.sendTo(m, l);
+                    s.listeners.add(l);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void relayStation(Session s) {
+        List<StationRegistry.Entry> speakers = StationRegistry.get(s.player.worldObj).byChannel(s.channel);
+        if (speakers.isEmpty()) {
+            return;
+        }
+        // ディメンションごとに、範囲内にいる人を探す
+        Map<Integer, List<StationRegistry.Entry>> byDim = new HashMap<Integer, List<StationRegistry.Entry>>();
+        for (StationRegistry.Entry sp : speakers) {
+            List<StationRegistry.Entry> list = byDim.get(sp.dim);
+            if (list == null) {
+                list = new ArrayList<StationRegistry.Entry>();
+                byDim.put(sp.dim, list);
+            }
+            list.add(sp);
+        }
+        MinecraftServer server = MinecraftServer.getServer();
+        for (Map.Entry<Integer, List<StationRegistry.Entry>> d : byDim.entrySet()) {
+            WorldServer world = server.worldServerForDimension(d.getKey());
+            if (world == null) {
+                continue;
+            }
+            for (Object o : world.playerEntities) {
+                EntityPlayerMP l = (EntityPlayerMP) o;
+                if (l == s.player) {
+                    continue;
+                }
+                List<StationRegistry.Entry> near = new ArrayList<StationRegistry.Entry>();
+                for (StationRegistry.Entry sp : d.getValue()) {
+                    if (inBox(sp, l.posX, l.posY + l.getEyeHeight(), l.posZ, STATION_SEND_MARGIN)) {
+                        near.add(sp);
+                        if (near.size() >= MAX_SPEAKERS_PER_LISTENER) {
+                            break;
+                        }
+                    }
+                }
+                if (near.isEmpty()) {
+                    continue;
+                }
+                MsgVoiceOut m = baseMessage(s);
+                m.edgeGain = (float) ServerConfig.stationEdgeGain;
+                int n = near.size();
+                m.spX = new int[n];
+                m.spY = new int[n];
+                m.spZ = new int[n];
+                m.spWX = new short[n];
+                m.spWY = new short[n];
+                m.spWZ = new short[n];
+                for (int i = 0; i < n; i++) {
+                    StationRegistry.Entry sp = near.get(i);
+                    m.spX[i] = sp.x;
+                    m.spY[i] = sp.y;
+                    m.spZ[i] = sp.z;
+                    m.spWX[i] = (short) sp.widthX;
+                    m.spWY[i] = (short) sp.widthY;
+                    m.spWZ[i] = (short) sp.widthZ;
+                }
+                HakataNetwork.CHANNEL.sendTo(m, l);
+                s.listeners.add(l);
+            }
+        }
+    }
+
+    /** その点が、スピーカーの範囲（ブロック中心を中心とした直方体）を margin だけ広げた中にあるか。 */
+    private static boolean inBox(StationRegistry.Entry sp, double x, double y, double z, double margin) {
+        return Math.abs(x - (sp.x + 0.5D)) <= sp.widthX / 2.0D + margin
+                && Math.abs(y - (sp.y + 0.5D)) <= sp.widthY / 2.0D + margin
+                && Math.abs(z - (sp.z + 0.5D)) <= sp.widthZ / 2.0D + margin;
+    }
+
+    // ---------------------------------------------------------------- 後片付け
+
+    @SubscribeEvent
+    public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        Session s = SESSIONS.remove(event.player.getUniqueID());
+        if (s != null) {
+            finish(s);
+        }
+        for (Session other : SESSIONS.values()) {
+            other.listeners.remove(event.player);
+        }
+    }
+
+    @SubscribeEvent
+    public void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Session s = SESSIONS.remove(event.player.getUniqueID());
+        if (s != null) {
+            finish(s);
+        }
+    }
+
+    /** サーバー停止時（シングルプレイでワールドを閉じたとき）に呼ぶ。 */
+    public static void reset() {
+        SESSIONS.clear();
+        EVENTS.clear();
+        ServerTasks.clear();
+    }
+}

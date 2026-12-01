@@ -1,0 +1,3 @@
+// 外部modへの依存はなし（KaizPatchXとはリフレクションで連携するため、ビルド時にjarは不要）
+dependencies {
+}

@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "車内放送（車掌マイク）と駅放送（駅マイク・放送スピーカー）を行うmod。車内放送は KaizPatchX（RTM）と併用",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "https://github.com/SagaAraE/SAE_HakataCityMOD",
+		"updateUrl": "",
+		"authorList": ["SagaAraE"],
+		"credits": "License: CC BY-NC 3.0",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": [],
+		"dependencies": [],
+		"dependants": [],
+		"useDependencyInformation": false
+	}]
+}

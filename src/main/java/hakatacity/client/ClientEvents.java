@@ -1,0 +1,161 @@
+package hakatacity.client;
+
+import cpw.mods.fml.client.registry.ClientRegistry;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.common.network.FMLNetworkEvent;
+import hakatacity.broadcast.BroadcastType;
+import hakatacity.broadcast.item.ItemStationMic;
+import hakatacity.broadcast.station.TileEntityStationSpeaker;
+import hakatacity.client.audio.ClientVoice;
+import hakatacity.client.audio.VoiceSender;
+import hakatacity.client.gui.GuiBroadcastSettings;
+import hakatacity.client.gui.GuiSpeakerSettings;
+import hakatacity.core.ClientState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.StatCollector;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraftforge.event.world.WorldEvent;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
+
+/**
+ * クライアントのイベント処理。
+ *  ・毎tick：送信キーを見て送信の開始・終了、受信中の放送の音量計算
+ *  ・設定キーで放送設定画面を開く
+ *  ・送信中は画面左上に「放送中」と表示
+ *  ・駅マイクを持っている間・スピーカー設定画面を開いている間は、近くの放送スピーカーの範囲を枠線で表示
+ */
+public class ClientEvents {
+
+    /** 送信キー（押している間だけ送信。初期値 B。操作設定から変更できる） */
+    public static final KeyBinding TALK =
+            new KeyBinding("key.sae_hakatacity.talk", Keyboard.KEY_B, "key.categories.sae_hakatacity");
+    /** 放送設定画面を開くキー（初期値 F7） */
+    public static final KeyBinding SETTINGS =
+            new KeyBinding("key.sae_hakatacity.settings", Keyboard.KEY_F7, "key.categories.sae_hakatacity");
+
+    /** 範囲の枠線を表示する距離（ブロック） */
+    private static final double RANGE_VIEW_DISTANCE = 96.0D;
+
+    public static void registerKeys() {
+        ClientRegistry.registerKeyBinding(TALK);
+        ClientRegistry.registerKeyBinding(SETTINGS);
+    }
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        while (SETTINGS.isPressed()) {
+            if (mc.currentScreen == null && mc.thePlayer != null) {
+                mc.displayGuiScreen(new GuiBroadcastSettings());
+            }
+        }
+        boolean keyDown = TALK.getIsKeyPressed();
+        VoiceSender.tick(keyDown);
+        ClientVoice.tick();
+    }
+
+    @SubscribeEvent
+    public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        VoiceSender.reset();
+        ClientVoice.clear();
+        ClientState.reset();
+    }
+
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+        if (event.world.isRemote) {
+            ClientVoice.clear();
+        }
+    }
+
+    // ---------------------------------------------------------------- 放送中の表示
+
+    @SubscribeEvent
+    public void onOverlay(RenderGameOverlayEvent.Post event) {
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL || !VoiceSender.transmitting) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        String key = VoiceSender.type == BroadcastType.TRAIN
+                ? "sae_hakatacity.hud.trainOnAir" : "sae_hakatacity.hud.stationOnAir";
+        String text = StatCollector.translateToLocal(key);
+        if (VoiceSender.type == BroadcastType.STATION && mc.thePlayer != null) {
+            String ch = ItemStationMic.getChannel(mc.thePlayer.getHeldItem());
+            if (!ch.isEmpty()) {
+                text += " [" + ch + "]";
+            }
+        }
+        int w = mc.fontRenderer.getStringWidth(text);
+        net.minecraft.client.gui.Gui.drawRect(2, 2, 10 + w, 14, 0x80000000);
+        mc.fontRenderer.drawStringWithShadow(text, 6, 4, 0xFF5050);
+    }
+
+    // ---------------------------------------------------------------- 範囲の枠線
+
+    @SubscribeEvent
+    public void onRenderWorldLast(RenderWorldLastEvent event) {
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityPlayer player = mc.thePlayer;
+        if (player == null || mc.theWorld == null) {
+            return;
+        }
+        ItemStack held = player.getHeldItem();
+        boolean holdingMic = held != null && held.getItem() instanceof ItemStationMic;
+        GuiSpeakerSettings editing = mc.currentScreen instanceof GuiSpeakerSettings
+                ? (GuiSpeakerSettings) mc.currentScreen : null;
+        if (!holdingMic && editing == null) {
+            return;
+        }
+        String micChannel = holdingMic ? ItemStationMic.getChannel(held) : "";
+
+        float pt = event.partialTicks;
+        double px = player.lastTickPosX + (player.posX - player.lastTickPosX) * pt;
+        double py = player.lastTickPosY + (player.posY - player.lastTickPosY) * pt;
+        double pz = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * pt;
+
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_LINE_BIT | GL11.GL_CURRENT_BIT);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glLineWidth(2.0F);
+        double maxSq = RANGE_VIEW_DISTANCE * RANGE_VIEW_DISTANCE;
+        for (Object o : mc.theWorld.loadedTileEntityList) {
+            if (!(o instanceof TileEntityStationSpeaker)) {
+                continue;
+            }
+            TileEntityStationSpeaker sp = (TileEntityStationSpeaker) o;
+            if (player.getDistanceSq(sp.xCoord + 0.5D, sp.yCoord + 0.5D, sp.zCoord + 0.5D) > maxSq) {
+                continue;
+            }
+            boolean isEditing = editing != null
+                    && editing.x == sp.xCoord && editing.y == sp.yCoord && editing.z == sp.zCoord;
+            boolean sameChannel = !micChannel.isEmpty() && micChannel.equals(sp.getChannel());
+            if (isEditing) {
+                GL11.glColor4f(1.0F, 1.0F, 0.3F, 0.9F);   // 編集中：黄
+            } else if (sameChannel) {
+                GL11.glColor4f(0.3F, 1.0F, 0.4F, 0.8F);   // マイクと同じチャンネル：緑
+            } else {
+                GL11.glColor4f(0.5F, 0.7F, 1.0F, 0.35F);  // ほかのチャンネル：薄い青
+            }
+            double cx = sp.xCoord + 0.5D, cy = sp.yCoord + 0.5D, cz = sp.zCoord + 0.5D;
+            double hx = sp.getWidthX() / 2.0D, hy = sp.getWidthY() / 2.0D, hz = sp.getWidthZ() / 2.0D;
+            AxisAlignedBB box = AxisAlignedBB.getBoundingBox(cx - hx - px, cy - hy - py, cz - hz - pz,
+                    cx + hx - px, cy + hy - py, cz + hz - pz);
+            RenderGlobal.drawOutlinedBoundingBox(box, -1);
+        }
+        GL11.glPopAttrib();
+    }
+}

@@ -1,0 +1,133 @@
+package hakatacity.client.gui;
+
+import hakatacity.client.ClientConfig;
+import hakatacity.client.audio.MicCapture;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.StatCollector;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 放送の設定画面（設定キーで開く）。
+ *  ・マイク（入力デバイス）の選択 … ＜ ＞ で切り替え。先頭は「既定のデバイス」
+ *  ・入力レベルメーター（画面を開いている間はマイクを開いて表示する）
+ *  ・送信音量、車内放送の受信音量、駅放送の受信音量（0〜500%）
+ * 閉じると設定ファイルに保存する。
+ */
+public class GuiBroadcastSettings extends GuiScreen {
+
+    private static final int ID_PREV = 0;
+    private static final int ID_NEXT = 1;
+    private static final int ID_SEND = 2;
+    private static final int ID_TRAIN = 3;
+    private static final int ID_STATION = 4;
+    private static final int ID_DONE = 5;
+
+    private final List<String> devices = new ArrayList<String>();
+    /** -1 = 既定のデバイス */
+    private int deviceIndex = -1;
+
+    private GuiPercentSlider sendSlider;
+    private GuiPercentSlider trainSlider;
+    private GuiPercentSlider stationSlider;
+
+    private int meterY;
+
+    @Override
+    public void initGui() {
+        devices.clear();
+        devices.addAll(MicCapture.listDevices());
+        deviceIndex = devices.indexOf(ClientConfig.device);
+
+        int cx = width / 2;
+        int y = height / 2 - 80;
+        buttonList.clear();
+        buttonList.add(new GuiButton(ID_PREV, cx - 150, y + 20, 20, 20, "<"));
+        buttonList.add(new GuiButton(ID_NEXT, cx + 130, y + 20, 20, 20, ">"));
+        meterY = y + 48;
+        sendSlider = new GuiPercentSlider(ID_SEND, cx - 150, y + 72, 300,
+                StatCollector.translateToLocal("sae_hakatacity.gui.sendVolume"),
+                ClientConfig.VOLUME_MIN, ClientConfig.VOLUME_MAX, 5, ClientConfig.sendVolume);
+        trainSlider = new GuiPercentSlider(ID_TRAIN, cx - 150, y + 96, 300,
+                StatCollector.translateToLocal("sae_hakatacity.gui.trainVolume"),
+                ClientConfig.VOLUME_MIN, ClientConfig.VOLUME_MAX, 5, ClientConfig.trainVolume);
+        stationSlider = new GuiPercentSlider(ID_STATION, cx - 150, y + 120, 300,
+                StatCollector.translateToLocal("sae_hakatacity.gui.stationVolume"),
+                ClientConfig.VOLUME_MIN, ClientConfig.VOLUME_MAX, 5, ClientConfig.stationVolume);
+        buttonList.add(sendSlider);
+        buttonList.add(trainSlider);
+        buttonList.add(stationSlider);
+        buttonList.add(new GuiButton(ID_DONE, cx - 100, y + 152, 200, 20,
+                StatCollector.translateToLocal("gui.done")));
+        MicCapture.setMeter(true);
+    }
+
+    @Override
+    protected void actionPerformed(GuiButton button) {
+        if (button.id == ID_PREV || button.id == ID_NEXT) {
+            int count = devices.size() + 1; // 既定のデバイスを含む
+            int cur = deviceIndex + 1;
+            cur = (cur + (button.id == ID_NEXT ? 1 : count - 1)) % count;
+            deviceIndex = cur - 1;
+            ClientConfig.device = deviceIndex < 0 ? "" : devices.get(deviceIndex);
+            MicCapture.restart();
+        } else if (button.id == ID_DONE) {
+            mc.displayGuiScreen(null);
+        }
+    }
+
+    @Override
+    protected void mouseMovedOrUp(int mouseX, int mouseY, int which) {
+        super.mouseMovedOrUp(mouseX, mouseY, which);
+        applySliders();
+    }
+
+    private void applySliders() {
+        ClientConfig.sendVolume = sendSlider.getValue();
+        ClientConfig.trainVolume = trainSlider.getValue();
+        ClientConfig.stationVolume = stationSlider.getValue();
+    }
+
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        applySliders();
+        drawDefaultBackground();
+        int cx = width / 2;
+        int y = height / 2 - 80;
+        drawCenteredString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.settingsTitle"),
+                cx, y, 0xFFFFFF);
+
+        String name = deviceIndex < 0 ? StatCollector.translateToLocal("sae_hakatacity.gui.defaultDevice")
+                : (deviceIndex + 1) + ": " + devices.get(deviceIndex);
+        String label = StatCollector.translateToLocal("sae_hakatacity.gui.device") + " "
+                + fontRendererObj.trimStringToWidth(name, 220);
+        drawCenteredString(fontRendererObj, label, cx, y + 26, 0xFFFFFF);
+
+        // 入力レベルメーター
+        int left = cx - 150, right = cx + 150;
+        drawRect(left, meterY, right, meterY + 8, 0xFF202020);
+        float lv = Math.min(1F, MicCapture.level);
+        int w = (int) ((right - left - 2) * lv);
+        int color = lv > 0.9F ? 0xFFE04040 : (lv > 0.6F ? 0xFFE0C040 : 0xFF40C040);
+        drawRect(left + 1, meterY + 1, left + 1 + w, meterY + 7, color);
+        String err = MicCapture.error;
+        if (err != null) {
+            drawCenteredString(fontRendererObj, StatCollector.translateToLocal(err), cx, meterY + 10, 0xFF6060);
+        }
+        super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    @Override
+    public void onGuiClosed() {
+        applySliders();
+        MicCapture.setMeter(false);
+        ClientConfig.save();
+    }
+
+    @Override
+    public boolean doesGuiPauseGame() {
+        return false;
+    }
+}
