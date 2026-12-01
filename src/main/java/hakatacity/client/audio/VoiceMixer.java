@@ -22,8 +22,8 @@ public final class VoiceMixer {
     private static final int START_FRAMES = 3;
     private static final long IDLE_CLOSE_MS = 2000L;
 
-    /** 駅放送のエコーを、声が終わってから残す長さ（20ms単位） */
-    private static final int ECHO_TAIL_FRAMES = 25;
+    /** 駅放送のエコー・残響を、声が終わってから残す長さ（20ms単位、約1.5秒） */
+    private static final int ECHO_TAIL_FRAMES = 75;
     private static final short[] SILENCE = new short[N];
 
     private static Thread thread;

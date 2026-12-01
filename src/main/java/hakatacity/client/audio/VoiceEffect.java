@@ -10,7 +10,7 @@ import hakatacity.broadcast.station.EchoMode;
  *       → 軽い歪み（小さなスピーカーの感じ） → 駅放送だけエコー
  *
  *  ・車内放送：400〜3000Hz に絞り、歪みをやや強めにした、車内スピーカーらしい音
- *  ・駅放送  ：300〜3500Hz で歪みは控えめ、エコー（地下用・地上用・屋内用はスピーカーごとの設定）
+ *  ・駅放送  ：300〜3500Hz で歪みは控えめ、エコー＋残響（地下用・地上用・屋内用はスピーカーごとの設定）
  * 強さはいまは固定。
  */
 final class VoiceEffect {
@@ -39,6 +39,19 @@ final class VoiceEffect {
     private byte echoMode = -1;
     private double echoWet, echoFeedback, echoDelay;
     private double targetWet, targetFeedback, targetDelay;
+
+    /** 残響：4本の櫛形フィルター（並列）＋2本のオールパス（直列）。長さは互いに割り切れない値にして響きを細かく散らす */
+    private static final int[] COMB_LEN = {405, 431, 463, 492};
+    private static final int[] ALLPASS_LEN = {202, 160};
+    private static final double REVERB_DAMP = 0.35D; // 響きの高音を少しずつ落とす（コンクリートらしいこもった響き）
+    private final float[][] combBuf;
+    private final int[] combPos;
+    private final double[] combStore;
+    private final double[] combFeedback;
+    private final double[] targetCombFeedback;
+    private final float[][] allpassBuf;
+    private final int[] allpassPos;
+    private double reverbWet, targetReverbWet;
     private double env;
 
     VoiceEffect(byte profile) {
@@ -55,6 +68,21 @@ final class VoiceEffect {
         drive = station ? 1.4D : 2.0D;
         driveNorm = Math.tanh(drive);
         echoBuf = station ? new float[ECHO_BUF] : null;
+        combBuf = new float[COMB_LEN.length][];
+        combPos = new int[COMB_LEN.length];
+        combStore = new double[COMB_LEN.length];
+        combFeedback = new double[COMB_LEN.length];
+        targetCombFeedback = new double[COMB_LEN.length];
+        allpassBuf = new float[ALLPASS_LEN.length][];
+        allpassPos = new int[ALLPASS_LEN.length];
+        if (station) {
+            for (int i = 0; i < COMB_LEN.length; i++) {
+                combBuf[i] = new float[COMB_LEN[i]];
+            }
+            for (int i = 0; i < ALLPASS_LEN.length; i++) {
+                allpassBuf[i] = new float[ALLPASS_LEN[i]];
+            }
+        }
     }
 
     /** エコーの種類を変える（駅放送のみ）。量と遅れは少しずつ移す。 */
@@ -67,16 +95,25 @@ final class VoiceEffect {
         targetWet = EchoMode.wet(mode);
         targetFeedback = EchoMode.feedback(mode);
         targetDelay = EchoMode.delaySec(mode) * RATE;
+        targetReverbWet = EchoMode.reverbWet(mode);
+        double rt = EchoMode.reverbTime(mode);
+        for (int i = 0; i < COMB_LEN.length; i++) {
+            // 残響時間 rt 秒で 60dB 下がるように、1周ごとの戻りの強さを決める
+            targetCombFeedback[i] = rt > 0.0D ? Math.pow(10.0D, -3.0D * COMB_LEN[i] / (rt * RATE)) : 0.0D;
+        }
         if (first) {
             echoWet = targetWet;
             echoFeedback = targetFeedback;
             echoDelay = targetDelay;
+            reverbWet = targetReverbWet;
+            System.arraycopy(targetCombFeedback, 0, combFeedback, 0, COMB_LEN.length);
         }
     }
 
     /** エコーが鳴っている（または鳴る設定）か。声が途切れたあと残響を鳴らすかの判断に使う。 */
     boolean hasEcho() {
-        return echoBuf != null && (targetWet > 0.0D || echoWet > 0.001D);
+        return echoBuf != null && (targetWet > 0.0D || echoWet > 0.001D
+                || targetReverbWet > 0.0D || reverbWet > 0.001D);
     }
 
     /** 1サンプル（-1〜1）を加工する。 */
@@ -110,7 +147,35 @@ final class VoiceEffect {
             double delayed = echoBuf[i0] * (1.0D - frac) + echoBuf[i1] * frac;
             echoBuf[echoPos] = (float) (y + delayed * echoFeedback);
             echoPos = (echoPos + 1) % ECHO_BUF;
+            double dry = y;
             y += delayed * echoWet;
+
+            // 残響（声とエコーを入れて、ワーンと広がる響きを作る）
+            reverbWet += (targetReverbWet - reverbWet) * ECHO_SMOOTH;
+            if (reverbWet > 0.0005D || targetReverbWet > 0.0D) {
+                double in = (dry + delayed * echoWet) * 0.5D;
+                double sum = 0.0D;
+                for (int c = 0; c < COMB_LEN.length; c++) {
+                    combFeedback[c] += (targetCombFeedback[c] - combFeedback[c]) * ECHO_SMOOTH;
+                    float[] buf = combBuf[c];
+                    int pos = combPos[c];
+                    double out = buf[pos];
+                    combStore[c] = out * (1.0D - REVERB_DAMP) + combStore[c] * REVERB_DAMP;
+                    buf[pos] = (float) (in + combStore[c] * combFeedback[c]);
+                    combPos[c] = (pos + 1) % buf.length;
+                    sum += out;
+                }
+                double r = sum / COMB_LEN.length;
+                for (int a = 0; a < ALLPASS_LEN.length; a++) {
+                    float[] buf = allpassBuf[a];
+                    int pos = allpassPos[a];
+                    double bufOut = buf[pos];
+                    buf[pos] = (float) (r + bufOut * 0.5D);
+                    allpassPos[a] = (pos + 1) % buf.length;
+                    r = bufOut - r;
+                }
+                y += r * reverbWet * 2.0D;
+            }
         }
         return y;
     }
