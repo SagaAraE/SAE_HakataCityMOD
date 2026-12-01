@@ -1,5 +1,7 @@
 package hakatacity.client.audio;
 
+import hakatacity.broadcast.BroadcastType;
+
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -12,6 +14,8 @@ public final class VoiceStream {
 
     public final int speakerId;
     public volatile byte type;
+    /** どちらの加工をかけるか（車内放送・駅放送）。マイクテストでは手に持ったマイクで決まる */
+    public volatile byte profile = BroadcastType.TRAIN;
 
     public final ConcurrentLinkedQueue<short[]> queue = new ConcurrentLinkedQueue<short[]>();
     public volatile boolean ended;
@@ -34,10 +38,8 @@ public final class VoiceStream {
     int underrun;
     float gain;
     float pan;
-    double hpPrevIn, hpPrevOut, lp1, lp2;
-    /** 駅放送のエコー用（遅らせた音を入れておく輪の形のバッファ） */
-    float[] echoBuf;
-    int echoPos;
+    /** 放送らしい音にする加工（profile が変わったら作り直す） */
+    VoiceEffect fx;
     /** 声が途切れたあとも、エコーの残りを鳴らす残り回数（20ms単位） */
     int echoTail;
 

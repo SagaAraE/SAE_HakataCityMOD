@@ -2,6 +2,7 @@ package hakatacity.client.audio;
 
 import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.audio.AdpcmCodec;
+import hakatacity.broadcast.item.ItemStationMic;
 import hakatacity.broadcast.train.TrainCompat;
 import hakatacity.client.ClientConfig;
 import hakatacity.network.MsgVoiceOut;
@@ -9,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 import java.util.Iterator;
@@ -52,6 +54,7 @@ public final class ClientVoice {
             STREAMS.put(m.speakerId, s);
         }
         s.type = m.type;
+        s.profile = m.type;
         if (m.type == BroadcastType.TRAIN) {
             s.carIds = m.carIds;
             s.halfLengths = m.halfLengths;
@@ -149,6 +152,10 @@ public final class ClientVoice {
                 continue;
             }
             if (s.type == TEST_TYPE) {
+                // マイクテストは、手に持ったマイクの放送と同じ加工（駅マイクなら駅放送、それ以外は車内放送）
+                ItemStack held = player != null ? player.getHeldItem() : null;
+                s.profile = held != null && held.getItem() instanceof ItemStationMic
+                        ? BroadcastType.STATION : BroadcastType.TRAIN;
                 s.targetGain = master; // マイクテストは受信音量に関係なく100%
                 s.targetPan = 0F;
                 continue;
