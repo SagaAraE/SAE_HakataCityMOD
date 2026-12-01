@@ -35,6 +35,11 @@ public final class VoiceStream {
     float gain;
     float pan;
     double hpPrevIn, hpPrevOut, lp1, lp2;
+    /** 駅放送のエコー用（遅らせた音を入れておく輪の形のバッファ） */
+    float[] echoBuf;
+    int echoPos;
+    /** 声が途切れたあとも、エコーの残りを鳴らす残り回数（20ms単位） */
+    int echoTail;
 
     public VoiceStream(int speakerId) {
         this.speakerId = speakerId;

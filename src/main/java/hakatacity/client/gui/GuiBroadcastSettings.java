@@ -14,7 +14,7 @@ import java.util.List;
  * 放送の設定画面（設定キーで開く）。
  *  ・マイク（入力デバイス）の選択 … ＜ ＞ で切り替え。先頭は「既定のデバイス」
  *  ・入力レベルメーター（画面を開いている間はマイクを開いて表示する）
- *  ・送信音量、車内放送の受信音量、駅放送の受信音量（0〜500%）
+ *  ・送信音量（0〜1000%）、車内放送の受信音量、駅放送の受信音量（0〜500%）
  *  ・マイクテスト … オンの間、自分の声を実際の放送と同じ音質で自分に聞かせる（送信音量も反映）
  * 閉じると設定ファイルに保存する。
  */
@@ -53,7 +53,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         meterY = y + 48;
         sendSlider = new GuiPercentSlider(ID_SEND, cx - 150, y + 72, 300,
                 StatCollector.translateToLocal("sae_hakatacity.gui.sendVolume"),
-                ClientConfig.VOLUME_MIN, ClientConfig.VOLUME_MAX, 5, ClientConfig.sendVolume);
+                ClientConfig.VOLUME_MIN, ClientConfig.SEND_VOLUME_MAX, 10, ClientConfig.sendVolume);
         trainSlider = new GuiPercentSlider(ID_TRAIN, cx - 150, y + 96, 300,
                 StatCollector.translateToLocal("sae_hakatacity.gui.trainVolume"),
                 ClientConfig.VOLUME_MIN, ClientConfig.VOLUME_MAX, 5, ClientConfig.trainVolume);

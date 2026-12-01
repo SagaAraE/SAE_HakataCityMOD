@@ -14,6 +14,8 @@ public final class ClientConfig {
 
     public static final int VOLUME_MIN = 0;
     public static final int VOLUME_MAX = 500;
+    /** 送信音量（マイクの入力音量）だけは 1000% まで上げられる */
+    public static final int SEND_VOLUME_MAX = 1000;
 
     /** 入力デバイス（マイク）の名前。空なら既定のデバイス */
     public static volatile String device = "";
@@ -33,7 +35,7 @@ public final class ClientConfig {
         config = new Configuration(file);
         config.load();
         device = config.get(CAT, "device", "", "マイク（入力デバイス）の名前。空なら既定のデバイス").getString();
-        sendVolume = clamp(config.get(CAT, "sendVolume", 100, "送信音量（%、0〜500）").getInt(100));
+        sendVolume = clampSend(config.get(CAT, "sendVolume", 100, "送信音量（%、0〜1000）").getInt(100));
         trainVolume = clamp(config.get(CAT, "trainVolume", 100, "車内放送の受信音量（%、0〜500）").getInt(100));
         stationVolume = clamp(config.get(CAT, "stationVolume", 100, "駅放送の受信音量（%、0〜500）").getInt(100));
         if (config.hasChanged()) {
@@ -50,6 +52,10 @@ public final class ClientConfig {
         config.get(CAT, "trainVolume", 100).set(trainVolume);
         config.get(CAT, "stationVolume", 100).set(stationVolume);
         config.save();
+    }
+
+    public static int clampSend(int v) {
+        return v < VOLUME_MIN ? VOLUME_MIN : (v > SEND_VOLUME_MAX ? SEND_VOLUME_MAX : v);
     }
 
     public static int clamp(int v) {

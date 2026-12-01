@@ -1,5 +1,6 @@
 package hakatacity.client.audio;
 
+import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.audio.AdpcmCodec;
 
 import javax.sound.sampled.AudioFormat;
@@ -10,6 +11,7 @@ import javax.sound.sampled.SourceDataLine;
 /**
  * 放送の再生（クライアント、専用スレッド）。
  * 受信中の全員の音声を 20ms ずつ取り出し、放送らしい帯域（約300〜3400Hz）に絞り、
+ * 駅放送にはエコーをかけ、
  * 音量と左右の寄りを付けて混ぜ、16kHz・ステレオで鳴らす。
  * 受信が無くなって2秒たったら出力を閉じる。
  * （Minecraft の音の仕組みは通さず、Java 標準の音声出力を使う）
@@ -26,6 +28,13 @@ public final class VoiceMixer {
     private static final double HP_RC = 1.0D / (2.0D * Math.PI * 300.0D);
     private static final double HP_A = HP_RC / (HP_RC + DT);
     private static final double LP_A = 1.0D - Math.exp(-2.0D * Math.PI * 3400.0D / RATE);
+
+    /** 駅放送のエコー：遅れ（秒）、繰り返しの強さ、混ぜる量、声が終わってから残す長さ（20ms単位） */
+    private static final int ECHO_DELAY = (int) (RATE * 0.13D);
+    private static final float ECHO_FEEDBACK = 0.4F;
+    private static final float ECHO_WET = 0.5F;
+    private static final int ECHO_TAIL_FRAMES = 35;
+    private static final short[] SILENCE = new short[N];
 
     private static Thread thread;
 
@@ -130,14 +139,27 @@ public final class VoiceMixer {
                 return false;
             }
         }
+        boolean echo = s.type == BroadcastType.STATION;
         short[] pcm = s.queue.poll();
         if (pcm == null) {
-            if (!s.ended && ++s.underrun > 10) {
-                s.started = false; // 長く途切れたら、またためてから鳴らす
+            if (echo && s.echoTail > 0) {
+                s.echoTail--;
+                pcm = SILENCE; // 声が途切れても、エコーの残りだけ鳴らす
+            } else {
+                if (!s.ended && ++s.underrun > 10) {
+                    s.started = false; // 長く途切れたら、またためてから鳴らす
+                }
+                return false;
             }
-            return false;
+        } else {
+            s.underrun = 0;
+            if (echo) {
+                s.echoTail = ECHO_TAIL_FRAMES;
+            }
         }
-        s.underrun = 0;
+        if (echo && s.echoBuf == null) {
+            s.echoBuf = new float[ECHO_DELAY];
+        }
         float g0 = s.gain, g1 = s.targetGain;
         float p0 = s.pan, p1 = s.targetPan;
         for (int i = 0; i < N; i++) {
@@ -149,11 +171,19 @@ public final class VoiceMixer {
             // 高い音を削る（約3400Hz、2段）
             s.lp1 += LP_A * (hp - s.lp1);
             s.lp2 += LP_A * (s.lp1 - s.lp2);
+            double y = s.lp2;
+            if (echo) {
+                // 0.13秒遅れの音を、少しずつ小さくしながら繰り返す（駅の構内に響く感じ）
+                float delayed = s.echoBuf[s.echoPos];
+                s.echoBuf[s.echoPos] = (float) y + delayed * ECHO_FEEDBACK;
+                s.echoPos = (s.echoPos + 1) % ECHO_DELAY;
+                y += delayed * ECHO_WET;
+            }
             float f = i / (float) N;
             float g = g0 + (g1 - g0) * f;
             float p = p0 + (p1 - p0) * f;
             double angle = (p + 1.0D) * Math.PI / 4.0D;
-            float v = (float) (s.lp2 * g * 1.6D); // 帯域を絞って小さくなった分を少し戻す
+            float v = (float) (y * g * 1.6D); // 帯域を絞って小さくなった分を少し戻す
             left[i] += v * (float) (Math.cos(angle) * Math.sqrt(2.0D));
             right[i] += v * (float) (Math.sin(angle) * Math.sqrt(2.0D));
         }
