@@ -52,6 +52,12 @@ public final class VoiceSender {
     }
 
     public static void init() {
+        MicCapture.setTestListener(new MicCapture.Listener() {
+            @Override
+            public void onFrame(short[] pcm) {
+                ClientVoice.feedTest(pcm);
+            }
+        });
         MicCapture.setListener(new MicCapture.Listener() {
             @Override
             public void onFrame(short[] pcm) {

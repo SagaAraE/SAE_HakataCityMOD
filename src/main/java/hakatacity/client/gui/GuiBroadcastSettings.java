@@ -1,6 +1,7 @@
 package hakatacity.client.gui;
 
 import hakatacity.client.ClientConfig;
+import hakatacity.client.audio.ClientVoice;
 import hakatacity.client.audio.MicCapture;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -14,6 +15,7 @@ import java.util.List;
  *  ・マイク（入力デバイス）の選択 … ＜ ＞ で切り替え。先頭は「既定のデバイス」
  *  ・入力レベルメーター（画面を開いている間はマイクを開いて表示する）
  *  ・送信音量、車内放送の受信音量、駅放送の受信音量（0〜500%）
+ *  ・マイクテスト … オンの間、自分の声を実際の放送と同じ音質で自分に聞かせる（送信音量も反映）
  * 閉じると設定ファイルに保存する。
  */
 public class GuiBroadcastSettings extends GuiScreen {
@@ -24,6 +26,7 @@ public class GuiBroadcastSettings extends GuiScreen {
     private static final int ID_TRAIN = 3;
     private static final int ID_STATION = 4;
     private static final int ID_DONE = 5;
+    private static final int ID_TEST = 6;
 
     private final List<String> devices = new ArrayList<String>();
     /** -1 = 既定のデバイス */
@@ -34,6 +37,7 @@ public class GuiBroadcastSettings extends GuiScreen {
     private GuiPercentSlider stationSlider;
 
     private int meterY;
+    private GuiButton testButton;
 
     @Override
     public void initGui() {
@@ -59,7 +63,10 @@ public class GuiBroadcastSettings extends GuiScreen {
         buttonList.add(sendSlider);
         buttonList.add(trainSlider);
         buttonList.add(stationSlider);
-        buttonList.add(new GuiButton(ID_DONE, cx - 100, y + 152, 200, 20,
+        testButton = new GuiButton(ID_TEST, cx - 150, y + 152, 148, 20, "");
+        updateTestLabel();
+        buttonList.add(testButton);
+        buttonList.add(new GuiButton(ID_DONE, cx + 2, y + 152, 148, 20,
                 StatCollector.translateToLocal("gui.done")));
         MicCapture.setMeter(true);
     }
@@ -73,9 +80,21 @@ public class GuiBroadcastSettings extends GuiScreen {
             deviceIndex = cur - 1;
             ClientConfig.device = deviceIndex < 0 ? "" : devices.get(deviceIndex);
             MicCapture.restart();
+        } else if (button.id == ID_TEST) {
+            boolean on = !MicCapture.isTesting();
+            MicCapture.setTest(on);
+            if (!on) {
+                ClientVoice.endTest();
+            }
+            updateTestLabel();
         } else if (button.id == ID_DONE) {
             mc.displayGuiScreen(null);
         }
+    }
+
+    private void updateTestLabel() {
+        testButton.displayString = StatCollector.translateToLocal(MicCapture.isTesting()
+                ? "sae_hakatacity.gui.testOn" : "sae_hakatacity.gui.testOff");
     }
 
     @Override
@@ -116,6 +135,10 @@ public class GuiBroadcastSettings extends GuiScreen {
         if (err != null) {
             drawCenteredString(fontRendererObj, StatCollector.translateToLocal(err), cx, meterY + 10, 0xFF6060);
         }
+        if (MicCapture.isTesting()) {
+            drawCenteredString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.testHint"),
+                    cx, y + 176, 0xE0C040);
+        }
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
@@ -123,6 +146,10 @@ public class GuiBroadcastSettings extends GuiScreen {
     public void onGuiClosed() {
         applySliders();
         MicCapture.setMeter(false);
+        if (MicCapture.isTesting()) {
+            MicCapture.setTest(false);
+            ClientVoice.endTest();
+        }
         ClientConfig.save();
     }
 

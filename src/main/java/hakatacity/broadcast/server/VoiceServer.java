@@ -38,7 +38,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * 通信スレッドから届いた「開始・音声・終了」をいったん待ち行列に積み、サーバーのtickで処理する。
  *  ・開始時と5tickごとに、権限・手に持ったマイク・車掌の位置（車内放送）を確認する。満たさなければ止める
  *  ・音声は、聞かせる相手（車内放送：編成の近く、駅放送：そのチャンネルのスピーカーの範囲内）にだけ送る
- *  ・放送している本人には送らない
+ *  ・放送している本人も、聞かせる範囲にいれば自分の放送が聞こえる
  */
 public class VoiceServer {
 
@@ -306,9 +306,6 @@ public class VoiceServer {
         double reach = ServerConfig.trainLeak + TRAIN_SEARCH_MARGIN;
         for (Object o : s.player.worldObj.playerEntities) {
             EntityPlayerMP l = (EntityPlayerMP) o;
-            if (l == s.player) {
-                continue;
-            }
             for (int i = 0; i < s.cars.size(); i++) {
                 Entity car = s.cars.get(i);
                 double r = s.halfLengths[i] + reach;
@@ -344,9 +341,6 @@ public class VoiceServer {
             }
             for (Object o : world.playerEntities) {
                 EntityPlayerMP l = (EntityPlayerMP) o;
-                if (l == s.player) {
-                    continue;
-                }
                 List<StationRegistry.Entry> near = new ArrayList<StationRegistry.Entry>();
                 for (StationRegistry.Entry sp : d.getValue()) {
                     if (inBox(sp, l.posX, l.posY + l.getEyeHeight(), l.posZ, STATION_SEND_MARGIN)) {

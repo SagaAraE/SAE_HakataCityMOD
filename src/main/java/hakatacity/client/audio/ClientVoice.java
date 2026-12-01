@@ -34,6 +34,12 @@ public final class ClientVoice {
 
     public static final Map<Integer, VoiceStream> STREAMS = new ConcurrentHashMap<Integer, VoiceStream>();
 
+    /** マイクテスト用の、自分の声の受信状態の番号と種類 */
+    public static final int TEST_ID = Integer.MIN_VALUE;
+    public static final byte TEST_TYPE = 0;
+    /** マイクテスト用の圧縮（マイクのスレッドだけが使う）。実際の放送と同じ音質で聞かせる */
+    private static final AdpcmCodec TEST_CODEC = new AdpcmCodec();
+
     private ClientVoice() {
     }
 
@@ -85,6 +91,34 @@ public final class ClientVoice {
         VoiceMixer.ensureRunning();
     }
 
+    /** マイクテスト：取り込んだ自分の声を、実際の放送と同じように圧縮・展開して自分に聞かせる（マイクのスレッドから）。 */
+    public static void feedTest(short[] pcm) {
+        VoiceStream s = STREAMS.get(TEST_ID);
+        if (s == null || s.ended) {
+            s = new VoiceStream(TEST_ID);
+            s.type = TEST_TYPE;
+            TEST_CODEC.reset();
+            STREAMS.put(TEST_ID, s);
+        }
+        short[] decoded = AdpcmCodec.decode(TEST_CODEC.encode(pcm));
+        if (decoded != null) {
+            s.queue.add(decoded);
+        }
+        while (s.queue.size() > MAX_QUEUE) {
+            s.queue.poll();
+        }
+        s.lastPacketMs = System.currentTimeMillis();
+        VoiceMixer.ensureRunning();
+    }
+
+    /** マイクテストを終えた。 */
+    public static void endTest() {
+        VoiceStream s = STREAMS.get(TEST_ID);
+        if (s != null) {
+            s.ended = true;
+        }
+    }
+
     public static void onVoiceEnd(int speakerId) {
         VoiceStream s = STREAMS.get(speakerId);
         if (s != null) {
@@ -112,6 +146,11 @@ public final class ClientVoice {
             VoiceStream s = it.next();
             if (now - s.lastPacketMs > STALE_MS && (s.ended || s.queue.isEmpty())) {
                 it.remove();
+                continue;
+            }
+            if (s.type == TEST_TYPE) {
+                s.targetGain = master; // マイクテストは受信音量に関係なく100%
+                s.targetPan = 0F;
                 continue;
             }
             if (player == null || world == null) {

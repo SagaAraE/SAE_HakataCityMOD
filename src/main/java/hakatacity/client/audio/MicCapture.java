@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * マイク入力（クライアント、専用スレッド）。
- * 送信中か、設定画面でレベルメーターを表示している間だけマイクを開き、使わなくなって1秒たったら閉じる。
+ * 送信中か、設定画面でレベルメーターの表示・マイクテストをしている間だけマイクを開き、使わなくなって1秒たったら閉じる。
  * （Gliby's Voice Chat とマイクを取り合う時間を短くするため）
  * 取り込んだ音は 16kHz・モノラルにそろえ、送信音量を掛けて音割れ防止（リミッター）を通してから、
  * 20ms（320サンプル）ずつ listener に渡す。
@@ -31,6 +31,9 @@ public final class MicCapture {
 
     private static volatile boolean transmit;
     private static volatile boolean meter;
+    /** マイクテスト中（自分の声をそのまま自分に聞かせる） */
+    private static volatile boolean test;
+    private static volatile Listener testListener;
     private static volatile long lastWanted;
     private static volatile boolean restartRequested;
     private static volatile Listener listener;
@@ -57,6 +60,22 @@ public final class MicCapture {
         }
     }
 
+    public static void setTestListener(Listener l) {
+        testListener = l;
+    }
+
+    /** マイクテスト（設定画面）。オンの間、取り込んだ音を testListener に渡す。 */
+    public static void setTest(boolean on) {
+        test = on;
+        if (on) {
+            ensureRunning();
+        }
+    }
+
+    public static boolean isTesting() {
+        return test;
+    }
+
     public static void setMeter(boolean on) {
         meter = on;
         if (on) {
@@ -67,7 +86,7 @@ public final class MicCapture {
     /** デバイスを変えたので開き直す。 */
     public static void restart() {
         restartRequested = true;
-        if (transmit || meter) {
+        if (transmit || meter || test) {
             ensureRunning();
         }
     }
@@ -147,7 +166,7 @@ public final class MicCapture {
     }
 
     private static boolean stillWanted() {
-        if (transmit || meter) {
+        if (transmit || meter || test) {
             lastWanted = System.currentTimeMillis();
             return true;
         }
@@ -268,6 +287,10 @@ public final class MicCapture {
         Listener l = listener;
         if (transmit && l != null) {
             l.onFrame(frame);
+        }
+        Listener t = testListener;
+        if (test && t != null) {
+            t.onFrame(frame);
         }
     }
 
