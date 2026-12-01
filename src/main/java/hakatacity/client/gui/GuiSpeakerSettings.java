@@ -12,12 +12,23 @@ import org.lwjgl.input.Keyboard;
 
 /**
  * 放送スピーカーの設定画面（OPのみ）。チャンネル名と、範囲（ブロックを中心とした X・Y・Z の幅）を入力する。
- * 開いている間は、このスピーカーの範囲を枠線で表示する（RangeRenderer）。
+ * 「コピー」で今の入力内容を覚え（ゲームを閉じるまで）、別のスピーカーで「IDのみ」「範囲のみ」「ID/範囲」を貼り付けられる。
+ * 開いている間は、このスピーカーの範囲を枠線で表示する。
  */
 public class GuiSpeakerSettings extends GuiScreen {
 
     private static final int ID_SAVE = 0;
     private static final int ID_CANCEL = 1;
+    private static final int ID_COPY = 2;
+    private static final int ID_PASTE_ID = 3;
+    private static final int ID_PASTE_RANGE = 4;
+    private static final int ID_PASTE_ALL = 5;
+
+    /** コピーした設定（ゲームを閉じるまで覚えておく。null = まだコピーしていない） */
+    private static String clipChannel;
+    private static String clipX, clipY, clipZ;
+
+    private GuiButton pasteId, pasteRange, pasteAll;
 
     public final int x, y, z;
 
@@ -55,7 +66,7 @@ public class GuiSpeakerSettings extends GuiScreen {
         String sz = fieldZ != null ? fieldZ.getText() : String.valueOf(wz);
 
         int cx = width / 2;
-        int top = height / 2 - 60;
+        int top = height / 2 - 80;
         channelField = new GuiTextField(fontRendererObj, cx - 100, top + 20, 200, 20);
         channelField.setMaxStringLength(TileEntityStationSpeaker.MAX_CHANNEL_LENGTH);
         channelField.setText(ch);
@@ -65,9 +76,22 @@ public class GuiSpeakerSettings extends GuiScreen {
         fieldZ = numberField(cx + 40, top + 62, sz);
 
         buttonList.clear();
-        buttonList.add(new GuiButton(ID_SAVE, cx - 102, top + 100, 100, 20,
+        // コピー / 貼り付け（IDのみ・範囲のみ・ID/範囲）
+        buttonList.add(new GuiButton(ID_COPY, cx - 138, top + 100, 66, 20,
+                StatCollector.translateToLocal("sae_hakatacity.gui.copy")));
+        pasteId = new GuiButton(ID_PASTE_ID, cx - 68, top + 100, 66, 20,
+                StatCollector.translateToLocal("sae_hakatacity.gui.pasteId"));
+        pasteRange = new GuiButton(ID_PASTE_RANGE, cx + 2, top + 100, 66, 20,
+                StatCollector.translateToLocal("sae_hakatacity.gui.pasteRange"));
+        pasteAll = new GuiButton(ID_PASTE_ALL, cx + 72, top + 100, 66, 20,
+                StatCollector.translateToLocal("sae_hakatacity.gui.pasteAll"));
+        buttonList.add(pasteId);
+        buttonList.add(pasteRange);
+        buttonList.add(pasteAll);
+        updatePasteButtons();
+        buttonList.add(new GuiButton(ID_SAVE, cx - 102, top + 140, 100, 20,
                 StatCollector.translateToLocal("sae_hakatacity.gui.save")));
-        buttonList.add(new GuiButton(ID_CANCEL, cx + 2, top + 100, 100, 20,
+        buttonList.add(new GuiButton(ID_CANCEL, cx + 2, top + 140, 100, 20,
                 StatCollector.translateToLocal("gui.cancel")));
     }
 
@@ -91,11 +115,41 @@ public class GuiSpeakerSettings extends GuiScreen {
 
     @Override
     protected void actionPerformed(GuiButton button) {
-        if (button.id == ID_SAVE) {
+        if (button.id == ID_COPY) {
+            clipChannel = channelField.getText();
+            clipX = fieldX.getText();
+            clipY = fieldY.getText();
+            clipZ = fieldZ.getText();
+            updatePasteButtons();
+        } else if (button.id == ID_PASTE_ID || button.id == ID_PASTE_ALL) {
+            if (clipChannel != null) {
+                channelField.setText(clipChannel);
+            }
+            if (button.id == ID_PASTE_ALL) {
+                pasteRange();
+            }
+        } else if (button.id == ID_PASTE_RANGE) {
+            pasteRange();
+        } else if (button.id == ID_SAVE) {
             save();
         } else if (button.id == ID_CANCEL) {
             mc.displayGuiScreen(null);
         }
+    }
+
+    private void pasteRange() {
+        if (clipChannel != null) {
+            fieldX.setText(clipX);
+            fieldY.setText(clipY);
+            fieldZ.setText(clipZ);
+        }
+    }
+
+    private void updatePasteButtons() {
+        boolean has = clipChannel != null;
+        pasteId.enabled = has;
+        pasteRange.enabled = has;
+        pasteAll.enabled = has;
     }
 
     private void save() {
@@ -170,7 +224,7 @@ public class GuiSpeakerSettings extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         int cx = width / 2;
-        int top = height / 2 - 60;
+        int top = height / 2 - 80;
         drawCenteredString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.speakerTitle"),
                 cx, top - 6, 0xFFFFFF);
         drawString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.channelName"),
@@ -184,6 +238,11 @@ public class GuiSpeakerSettings extends GuiScreen {
         fieldX.drawTextBox();
         fieldY.drawTextBox();
         fieldZ.drawTextBox();
+        String clip = clipChannel == null ? StatCollector.translateToLocal("sae_hakatacity.gui.clipEmpty")
+                : StatCollector.translateToLocalFormatted("sae_hakatacity.gui.clip",
+                clipChannel.isEmpty() ? StatCollector.translateToLocal("sae_hakatacity.gui.none") : clipChannel,
+                clipX, clipY, clipZ);
+        drawCenteredString(fontRendererObj, fontRendererObj.trimStringToWidth(clip, 280), cx, top + 125, 0x808080);
         if (error != null) {
             drawCenteredString(fontRendererObj, StatCollector.translateToLocal(error), cx, top + 87, 0xFF6060);
         }

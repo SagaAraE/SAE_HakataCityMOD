@@ -11,6 +11,8 @@ sae_hakatacity.tooltip.conductorMic=§7Hold the talk key in the crew cab to anno
 sae_hakatacity.tooltip.stationMic=§7Right-click the air to choose a channel
 sae_hakatacity.tooltip.channel=§aChannel: %s
 sae_hakatacity.tooltip.noChannel=§cNo channel set
+sae_hakatacity.tooltip.speakerChannel=§aChannel: %s
+sae_hakatacity.tooltip.speakerRange=§7Range: %sx%sx%s (preset)
 
 sae_hakatacity.hud.trainOnAir=● On air (train)
 sae_hakatacity.hud.stationOnAir=● On air (station)
@@ -36,6 +38,12 @@ sae_hakatacity.gui.speakerTitle=Station Speaker Settings
 sae_hakatacity.gui.channelName=Channel name
 sae_hakatacity.gui.range=Range (size centred on this block, in blocks)
 sae_hakatacity.gui.badNumber=Enter whole numbers of 1 or more for the range
+sae_hakatacity.gui.copy=Copy
+sae_hakatacity.gui.pasteId=Paste ID
+sae_hakatacity.gui.pasteRange=Paste range
+sae_hakatacity.gui.pasteAll=Paste both
+sae_hakatacity.gui.clip=Copied: %s / %sx%sx%s
+sae_hakatacity.gui.clipEmpty=(nothing copied)
 
 sae_hakatacity.msg.noPermission=§cYou are not allowed to broadcast
 sae_hakatacity.msg.adminOnly=§cOnly operators can change station speaker settings

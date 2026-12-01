@@ -101,6 +101,16 @@ public class TileEntityStationSpeaker extends TileEntity {
         writeSettings(nbt);
     }
 
+    /** 設定入りのスピーカー（Ctrl＋ホイールクリックで取ったもの）に入れる、設定のタグ名 */
+    public static final String ITEM_TAG = "SpeakerSettings";
+
+    /** 今の設定を、アイテムに入れる形で返す。 */
+    public NBTTagCompound settingsTag() {
+        NBTTagCompound nbt = new NBTTagCompound();
+        writeSettings(nbt);
+        return nbt;
+    }
+
     private void readSettings(NBTTagCompound nbt) {
         channel = cleanChannel(nbt.getString("Channel"));
         widthX = nbt.hasKey("WX") ? Math.max(1, nbt.getInteger("WX")) : DEFAULT_WIDTH_XZ;

@@ -34,6 +34,11 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public boolean isCtrlDown() {
+        return net.minecraft.client.gui.GuiScreen.isCtrlKeyDown();
+    }
+
+    @Override
     public void openChannelGui() {
         Minecraft.getMinecraft().displayGuiScreen(new GuiChannelSelect());
     }

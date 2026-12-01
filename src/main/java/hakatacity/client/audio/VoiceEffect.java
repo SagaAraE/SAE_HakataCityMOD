@@ -18,8 +18,8 @@ final class VoiceEffect {
 
     /** 駅放送のエコー：遅れ（サンプル数）、繰り返しの強さ、混ぜる量 */
     private static final int ECHO_DELAY = (int) (RATE * 0.13D);
-    private static final float ECHO_FEEDBACK = 0.4F;
-    private static final float ECHO_WET = 0.5F;
+    private static final float ECHO_FEEDBACK = 0.3F;
+    private static final float ECHO_WET = 0.25F;
 
     /** コンプレッサー：これより大きい音を ratio 分の1 の割合で抑え、makeup 倍で全体を戻す */
     private static final double COMP_THRESHOLD = 0.1D;

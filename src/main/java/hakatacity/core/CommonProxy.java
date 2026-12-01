@@ -34,6 +34,11 @@ public class CommonProxy {
 
     // ---- クライアント専用の処理（サーバーでは何もしない） ----
 
+    /** Ctrl キーが押されているか（クライアントのみ。サーバーでは常に false）。 */
+    public boolean isCtrlDown() {
+        return false;
+    }
+
     /** 駅マイクのチャンネル選択画面を開く。 */
     public void openChannelGui() {
     }

@@ -4,6 +4,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import hakatacity.broadcast.item.ItemConductorMic;
 import hakatacity.broadcast.item.ItemStationMic;
 import hakatacity.broadcast.station.BlockStationSpeaker;
+import hakatacity.broadcast.station.ItemBlockStationSpeaker;
 import hakatacity.broadcast.station.TileEntityStationSpeaker;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
@@ -35,7 +36,7 @@ public final class ModContent {
         GameRegistry.registerItem(stationMic, "station_mic");
 
         stationSpeaker = new BlockStationSpeaker();
-        GameRegistry.registerBlock(stationSpeaker, "station_speaker");
+        GameRegistry.registerBlock(stationSpeaker, ItemBlockStationSpeaker.class, "station_speaker");
         GameRegistry.registerTileEntity(TileEntityStationSpeaker.class, "sae_hakatacity:station_speaker");
     }
 }
