@@ -5,6 +5,7 @@ import hakatacity.broadcast.audio.AdpcmCodec;
 import hakatacity.client.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
+import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.client.audio.SoundEventAccessorComposite;
 import net.minecraft.client.audio.SoundPoolEntry;
 import net.minecraft.entity.player.EntityPlayer;
@@ -198,9 +199,12 @@ public final class EnvSound {
             if (acc == null) {
                 return null;
             }
-            SoundPoolEntry entry = acc.func_148720_g();
-            if (entry == null || entry.isStreamingSound()) {
+            if (acc.getSoundCategory() == SoundCategory.MUSIC || acc.getSoundCategory() == SoundCategory.RECORDS) {
                 return null; // 音楽・レコードは混ぜない
+            }
+            SoundPoolEntry entry = acc.func_148720_g();
+            if (entry == null) {
+                return null;
             }
             ResourceLocation loc = entry.getSoundPoolEntryLocation();
             ResourceLocation file = new ResourceLocation(loc.getResourceDomain(),
