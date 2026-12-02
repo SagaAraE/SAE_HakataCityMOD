@@ -45,8 +45,6 @@ public final class VoiceStream {
     VoiceEffect fx;
     /** 声が途切れたあとも、エコーの残りを鳴らす残り回数（20ms単位） */
     int echoTail;
-    /** 始まり・終わりのクリック音を鳴らしたか */
-    boolean clickedStart, clickedEnd;
 
     public VoiceStream(int speakerId) {
         this.speakerId = speakerId;

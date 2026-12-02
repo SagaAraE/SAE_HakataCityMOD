@@ -136,16 +136,12 @@ public final class VoiceMixer {
         }
         s.fx.setEchoMode(s.echoMode);
         boolean echo = s.fx.hasEcho();
-        // 遠隔放送装置の音声（負の番号。マイクテストを除く）にはノイズ・クリック音を入れない
+        // 遠隔放送装置の音声（負の番号。マイクテストを除く）にはノイズを入れない
         boolean noisy = s.speakerId >= 0 || s.speakerId == ClientVoice.TEST_ID;
         boolean voice = false;
         short[] pcm = s.queue.poll();
         if (pcm == null) {
-            if (noisy && s.ended && s.clickedStart && !s.clickedEnd) {
-                s.clickedEnd = true;
-                s.fx.click(); // 終わりの「プチッ」
-                pcm = SILENCE;
-            } else if (echo && s.echoTail > 0) {
+            if (echo && s.echoTail > 0) {
                 s.echoTail--;
                 pcm = SILENCE; // 声が途切れても、エコーの残りだけ鳴らす
             } else {
@@ -159,10 +155,6 @@ public final class VoiceMixer {
             s.underrun = 0;
             if (echo) {
                 s.echoTail = ECHO_TAIL_FRAMES;
-            }
-            if (noisy && !s.clickedStart) {
-                s.clickedStart = true;
-                s.fx.click(); // 始まりの「プチッ」
             }
         }
         double noise = voice && noisy ? ClientConfig.noiseVolume / 100.0D : 0.0D;

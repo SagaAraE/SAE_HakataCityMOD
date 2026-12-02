@@ -8,7 +8,7 @@ import hakatacity.broadcast.station.EchoMode;
  * 放送らしい音にする加工（クライアントの再生側、1人分の音声ごとに1つ）。
  * 順番：300Hz〜4kHz だけを通す → 2〜3kHz を持ち上げる → 音量差を縮める（コンプレッサー）
  *       → 軽い歪み（小さなスピーカーの感じ） → ノイズ（1.8kHzのかすかなピー音・低いこもった環境音）
- *       → 始まりと終わりのクリック音 → 駅放送・車外放送はエコー
+ *       → 駅放送・車外放送はエコー
  *
  *  ・車内放送：歪みをやや強めにした、車内スピーカーらしい音
  *  ・駅放送  ：歪みは控えめ、エコー＋残響（地下用・地上用・屋内用はスピーカーごとの設定）
@@ -118,22 +118,14 @@ final class VoiceEffect {
     }
 
     /** 1サンプル（-1〜1）を加工する。 */
-    /** ノイズ：1.8kHz のかすかなピー音、低いこもった環境音（走行音・空調など）、始まりと終わりのクリック音 */
+    /** ノイズ：1.8kHz のかすかなピー音、低いこもった環境音（走行音・空調など） */
     private static final double TONE_FREQ = 1800.0D;
     private static final double TONE_AMP = 0.01D;
     private static final double RUMBLE_A = 1.0D - Math.exp(-2.0D * Math.PI * 150.0D / RATE);
     private static final double RUMBLE_GAIN = 0.45D;
-    private static final int CLICK_LEN = (int) (RATE * 0.006D);
-    private static final double CLICK_AMP = 0.35D;
     private final java.util.Random random = new java.util.Random();
     private double tonePhase;
     private double rumble1, rumble2;
-    private int clickPos = CLICK_LEN;
-
-    /** クリック音（プチッ）を鳴らす。 */
-    void click() {
-        clickPos = 0;
-    }
 
     /**
      * 1サンプル（-1〜1）を加工する。noise はピー音・環境音の大きさ（0 で足さない）。
@@ -164,12 +156,6 @@ final class VoiceEffect {
             rumble1 += RUMBLE_A * (random.nextGaussian() - rumble1);
             rumble2 += RUMBLE_A * (rumble1 - rumble2);
             y += rumble2 * RUMBLE_GAIN * noise;
-        }
-        if (clickPos < CLICK_LEN) {
-            // マイクのスイッチの「プチッ」
-            double t = clickPos / RATE;
-            y += CLICK_AMP * Math.exp(-t / 0.0015D) * Math.cos(2.0D * Math.PI * 1200.0D * t);
-            clickPos++;
         }
 
         if (echoBuf != null) {
