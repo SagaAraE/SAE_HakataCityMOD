@@ -1,0 +1,777 @@
+# シート名	区分	声(fm=女声/男声)	カテゴリ	ID	内容
+#sheet	駅-接近メロディ類
+sta	s	aml	000	♪4音チャイム(ピンポンパンポン↑)
+sta	s	aml	001	♪停車列車入線チャイムA
+sta	s	aml	002	♪停車列車入線チャイムB
+sta	s	aml	003	♪停車列車接近チャイムA
+sta	s	aml	004	♪停車列車接近チャイムB
+sta	s	aml	005	♪通過列車接近チャイム
+#sheet	駅-発車メロディ類
+sta	s	dml	000	
+sta	s	dml	001	
+sta	s	dml	002	
+sta	s	dml	003	
+sta	s	dml	004	♪Smiling-Swinging‼ A
+sta	s	dml	005	♪Smiling-Swinging‼ B
+sta	s	dml	006	♪Smiling-Swinging‼ C
+sta	s	dml	007	♪Smiling-Swinging‼ D
+sta	s	dml	008	
+sta	s	dml	009	
+sta	s	dml	010	
+sta	s	dml	011	
+sta	s	dml	012	
+sta	s	dml	013	
+sta	s	dml	014	
+sta	s	dml	015	
+sta	s	dml	016	
+sta	s	dml	017	♪ベル
+sta	s	dml	018	♪ベル
+sta	s	dml	019	♪ベル
+sta	s	dml	020	♪ベル
+#sheet	駅-簡易放送＆啓発放送
+sta	fm	smp	000	1番線 通過列車接近放送
+sta	fm	smp	001	1番線 停車列車接近放送
+sta	fm	smp	002	2番線 通過列車接近放送
+sta	fm	smp	003	2番線 停車列車接近放送
+sta	fm	smp	004	3番線 通過列車接近放送
+sta	fm	smp	005	3番線 停車列車接近放送
+sta	fm	smp	006	4番線 通過列車接近放送
+sta	fm	smp	007	4番線 停車列車接近放送
+t_sta	fm	smp	000	1番線 停車列車接近放送
+t_sta	fm	smp	001	2番線 停車列車接近放送
+t_sta	fm	smp	002	3番線 停車列車接近放送
+t_sta	fm	smp	003	4番線 停車列車接近放送
+sta	a	spa	000	【特殊放送】遅延 お詫び
+sta	a	enl	000	【啓発放送】お声がけ
+sta	a	enl	001	【啓発放送】危険物
+sta	a	enl	002	【啓発放送】特別警戒
+sta	a	enl	003	【啓発放送】非常ボタン
+sta	a	enl	004	【啓発放送】優先座席
+sta	a	enl	005	【啓発放送】寺坂警察署より
+sta	a	enl	006	【啓発放送】伯方の環境問題
+sta	a	enl	007	【啓発放送】千代田ステラ
+#sheet	駅-放送類①
+sta	fm	var	000	みなさま
+sta	fm	var	001	まもなく
+sta	fm	var	002	お待たせいたしました
+sta	fm	var	003	先発
+sta	fm	var	004	次発
+sta	fm	var	005	列車が
+sta	fm	var	006	列車でございます
+sta	fm	var	007	列車は
+sta	fm	var	008	この
+sta	fm	var	009	どちらへもまいりません
+sta	fm	var	010	ご乗車にならないよう願います
+sta	fm	var	011	到着いたします
+sta	fm	var	012	到着の列車は
+sta	fm	var	013	通過いたします
+sta	fm	var	014	発車いたします
+sta	fm	var	015	扉が閉まります
+sta	fm	var	016	危険ですから
+sta	fm	var	017	黄色い線の内側へお下がりください
+sta	fm	var	018	白線の内側へお下がりください
+sta	fm	var	019	ホーム柵から離れてお待ちください
+sta	fm	var	020	ご注意願います
+sta	fm	var	021	電車とホームとの間が広く開いている所がございます
+sta	fm	var	022	足元にご注意願います
+sta	fm	var	023	ホーム
+sta	fm	var	024	前寄りには
+sta	fm	var	025	後寄りには
+sta	fm	var	026	止まりません
+sta	fm	var	027	です
+sta	fm	var	028	で、ございます
+sta	fm	var	029	各駅に停車いたします
+sta	fm	var	030	各駅に停車したのち
+sta	fm	var	031	最終
+sta	fm	var	032	方面
+sta	fm	var	033	停車中の列車は
+sta	fm	var	034	発車までしばらくお待ち願います
+sta	fm	var	035	ご乗車の方はお急ぎ願います
+sta	fm	var	036	2扉車でございます
+sta	fm	var	037	乗車位置
+sta	fm	var	038	2列に並んで
+sta	fm	var	039	3列に並んで
+sta	fm	var	040	5列に並んで
+sta	fm	var	041	お待ち願います
+sta	fm	var	042	連結をいたします
+sta	fm	var	043	切り離しをいたします
+sta	fm	var	044	国際展示場へお越しの方は
+sta	fm	var	045	バスをご利用ください
+sta	fm	var	046	毎度ご乗車ありがとうございます
+sta	fm	var	047	ご利用の方は
+sta	fm	var	048	ホーム中程の
+sta	fm	var	049	ホーム前寄りの
+sta	fm	var	050	ホーム後よりの
+sta	fm	var	051	連絡通路をご利用願います
+sta	fm	var	052	連絡階段をご利用願います
+sta	fm	var	053	東西線
+sta	fm	var	054	南北線
+sta	fm	var	055	伯方港線
+sta	fm	var	056	電車が到着いたします
+sta	fm	var	057	電車が通過いたします
+sta	fm	var	058	停車駅は
+#sheet	駅-放送類②(番線)
+sta	fm	pla	000	1番線に
+sta	fm	pla	001	1番線を
+sta	fm	pla	002	1番線から
+sta	fm	pla	003	1番線の
+sta	fm	pla	004	2番線に
+sta	fm	pla	005	2番線を
+sta	fm	pla	006	2番線から
+sta	fm	pla	007	2番線の
+sta	fm	pla	008	3番線に
+sta	fm	pla	009	3番線を
+sta	fm	pla	010	3番線から
+sta	fm	pla	011	3番線の
+sta	fm	pla	012	4番線に
+sta	fm	pla	013	4番線を
+sta	fm	pla	014	4番線から
+sta	fm	pla	015	4番線の
+#sheet	駅-放送類③(行先)
+sta	fm	for	000	新開地ゆきが
+sta	fm	for	001	春日道ゆきが
+sta	fm	for	002	水神ゆきが
+sta	fm	for	003	寺坂ゆきが
+sta	fm	for	004	桂ゆきが
+sta	fm	for	005	南桂ゆきが
+sta	fm	for	006	東山公園ゆきが
+sta	fm	for	007	国学院前ゆきが
+sta	fm	for	008	桃川台ゆきが
+sta	fm	for	009	千代田ゆきが
+sta	fm	for	010	南伯方学園都市ゆきが
+sta	fm	for	011	湊川桜宮ゆきが
+sta	fm	for	012	湊川遊園前ゆきが
+sta	fm	for	013	北湊中央ゆきが
+sta	fm	for	014	東元町ゆきが
+sta	fm	for	015	七番町ゆきが
+sta	fm	for	016	桜ノ道ゆきが
+sta	fm	for	017	ドーム前ゆきが
+sta	fm	for	018	伯方西ゆきが
+sta	fm	for	019	一乗葉山公園ゆきが
+sta	fm	for	020	西桂山手ゆきが
+#sheet	駅-放送類④(種別)
+sta	fm	sor	000	各駅停車が
+sta	fm	sor	001	各駅停車でございます
+sta	fm	sor	002	準急行が
+sta	fm	sor	003	準急行でございます
+sta	fm	sor	004	急行が
+sta	fm	sor	005	急行でございます
+sta	fm	sor	006	特急が
+sta	fm	sor	007	特急でございます
+sta	fm	sor	008	通勤特急が
+sta	fm	sor	009	通勤特急でございます
+sta	fm	sor	010	回送車が
+sta	fm	sor	011	回送車でございます
+sta	fm	sor	012	当駅どまりの
+#sheet	駅-放送類⑤(乗車位置番号)
+sta	fm	pno	000	1番から
+sta	fm	pno	001	1番で
+sta	fm	pno	002	2番から
+sta	fm	pno	003	2番で
+sta	fm	pno	004	3番から
+sta	fm	pno	005	3番で
+sta	fm	pno	006	4番から
+sta	fm	pno	007	4番で
+sta	fm	pno	008	5番から
+sta	fm	pno	009	5番で
+sta	fm	pno	010	6番から
+sta	fm	pno	011	6番で
+sta	fm	pno	012	7番から
+sta	fm	pno	013	7番で
+sta	fm	pno	014	8番から
+sta	fm	pno	015	8番で
+#sheet	駅-放送類⑥(駅名)
+sta	fm	snm	000	新開地
+sta	fm	snm	001	新開地から
+sta	fm	snm	002	新開地まで
+sta	fm	snm	003	春日道
+sta	fm	snm	004	春日道から
+sta	fm	snm	005	春日道まで
+sta	fm	snm	006	江守川
+sta	fm	snm	007	江守川から
+sta	fm	snm	008	江守川まで
+sta	fm	snm	009	水神
+sta	fm	snm	010	水神から
+sta	fm	snm	011	水神まで
+sta	fm	snm	012	寺坂
+sta	fm	snm	013	寺坂から
+sta	fm	snm	014	寺坂まで
+sta	fm	snm	015	笹久保公園
+sta	fm	snm	016	笹久保公園から
+sta	fm	snm	017	笹久保公園まで
+sta	fm	snm	018	桂
+sta	fm	snm	019	桂から
+sta	fm	snm	020	桂まで
+sta	fm	snm	021	南桂
+sta	fm	snm	022	南桂から
+sta	fm	snm	023	南桂まで
+sta	fm	snm	024	東山公園
+sta	fm	snm	025	東山公園から
+sta	fm	snm	026	東山公園まで
+sta	fm	snm	027	新淡路
+sta	fm	snm	028	新淡路から
+sta	fm	snm	029	新淡路まで
+sta	fm	snm	030	国学院前
+sta	fm	snm	031	国学院前から
+sta	fm	snm	032	国学院前まで
+sta	fm	snm	033	桃川台
+sta	fm	snm	034	桃川台から
+sta	fm	snm	035	桃川台まで
+sta	fm	snm	036	伯方南
+sta	fm	snm	037	伯方南から
+sta	fm	snm	038	伯方南まで
+sta	fm	snm	039	千代田
+sta	fm	snm	040	千代田から
+sta	fm	snm	041	千代田まで
+sta	fm	snm	042	山雲寺
+sta	fm	snm	043	山雲寺から
+sta	fm	snm	044	山雲寺まで
+sta	fm	snm	045	新如月
+sta	fm	snm	046	新如月から
+sta	fm	snm	047	新如月まで
+sta	fm	snm	048	南伯方学園都市
+sta	fm	snm	049	南伯方学園都市から
+sta	fm	snm	050	南伯方学園都市まで
+sta	fm	snm	051	国際展示場前
+sta	fm	snm	052	国際展示場前から
+sta	fm	snm	053	国際展示場前まで
+sta	fm	snm	054	ドーム前
+sta	fm	snm	055	ドーム前から
+sta	fm	snm	056	ドーム前まで
+sta	fm	snm	057	桜ノ道
+sta	fm	snm	058	桜ノ道から
+sta	fm	snm	059	桜ノ道まで
+sta	fm	snm	060	東元町
+sta	fm	snm	061	東元町から
+sta	fm	snm	062	東元町まで
+sta	fm	snm	063	磯上公園
+sta	fm	snm	064	磯上公園から
+sta	fm	snm	065	磯上公園まで
+sta	fm	snm	066	湊川桜宮
+sta	fm	snm	067	湊川桜宮から
+sta	fm	snm	068	湊川桜宮まで
+sta	fm	snm	069	湊川遊園前
+sta	fm	snm	070	湊川遊園前から
+sta	fm	snm	071	湊川遊園前まで
+sta	fm	snm	072	遊園山口
+sta	fm	snm	073	遊園山口から
+sta	fm	snm	074	遊園山口まで
+sta	fm	snm	075	北湊山下
+sta	fm	snm	076	北湊山下から
+sta	fm	snm	077	北湊山下まで
+sta	fm	snm	078	有馬北宮東
+sta	fm	snm	079	有馬北宮東から
+sta	fm	snm	080	有馬北宮東まで
+sta	fm	snm	081	電鉄住吉
+sta	fm	snm	082	電鉄住吉から
+sta	fm	snm	083	電鉄住吉まで
+sta	fm	snm	084	周央口大野
+sta	fm	snm	085	周央口大野から
+sta	fm	snm	086	周央口大野まで
+sta	fm	snm	087	望月
+sta	fm	snm	088	望月から
+sta	fm	snm	089	望月まで
+sta	fm	snm	090	北湊中央
+sta	fm	snm	091	北湊中央から
+sta	fm	snm	092	北湊中央まで
+#sheet	駅【旧STR区間】-放送類
+str	f	sta	000	♪ 1号線 接近放送
+str	f	sta	001	1号線 発車放送
+str	f	sta	002	♪ 2号線 接近放送
+str	f	sta	003	2号線 発車放送
+str	f	sta	004	♪ 3号線 接近放送
+str	f	sta	005	3号線 発車放送
+str	f	sta	006	♪ 4号線 接近放送
+str	f	sta	007	4号線 発車放送
+#sheet	駅【旧伯方高速区間】-放送類
+hhr	f	sta	000	♪ 啓発放送(定期券)
+hhr	f	sta	001	♪ 啓発放送(線路側の通行)
+hhr	f	sta	002	♪ 啓発放送(お手伝い)
+hhr	f	sta	003	【到着放送】急行 南伯方学園都市
+hhr	f	sta	004	【到着放送】急行 四州千代田
+hhr	f	sta	005	【到着放送】急行 国学院前
+hhr	f	sta	006	【到着放送】急行 宮東口
+hhr	f	sta	007	【到着放送】普通 南伯方学園都市
+hhr	f	sta	008	【到着放送】普通 四州千代田
+hhr	f	sta	009	【到着放送】普通 国学院前
+hhr	f	sta	010	【到着放送】普通 宮東口
+hhr	f	sta	011	【到着放送】普通 桃川台
+hhr	f	sta	012	【到着放送】湊川桜宮
+#sheet	駅【下電】-放送類①(簡易型)
+smd	f	sta	000	(簡易)望月方面行き 停車接近
+smd	f	sta	001	(簡易)望月方面行き 通過接近
+smd	f	sta	002	(簡易)湊川桜宮方面行き 停車接近
+smd	f	sta	003	(簡易)湊川桜宮方面行き 通過接近
+smd	f	sta	004	1号線 停車列車接近放送
+smd	f	sta	005	1号線 当駅止め接近放送
+smd	f	sta	006	
+smd	f	sta	007	2号線 停車列車接近放送
+smd	f	sta	008	2号線 当駅止め接近放送
+smd	f	sta	009	
+smd	f	sta	010	3号線 停車列車接近放送
+smd	f	sta	011	3号線 当駅止め接近放送
+smd	f	sta	012	
+smd	f	sta	013	4号線 停車列車接近放送
+smd	f	sta	014	4号線 当駅止め接近放送
+smd	f	sta	015	
+smd	fm	sta	100	扉が閉まります。扉にご注意ください。
+#sheet	駅【下電】-放送類②
+smd	f	var	000	みなさま
+smd	f	var	001	到着の電車は
+smd	f	var	002	ご乗車の際は足元にご注意ください
+smd	f	var	003	お待たせしました
+smd	f	var	004	ただいま発車します。
+smd	f	var	005	扉が閉まります。ご注意ください。
+smd	f	var	006	電車が発車します。
+smd	f	var	007	地下鉄方面
+#sheet	駅【下電】-放送(号線)
+smd	f	pla	000	1号線
+smd	f	pla	001	1号線に
+smd	f	pla	002	1号線から
+smd	f	pla	003	2号線
+smd	f	pla	004	2号線に
+smd	f	pla	005	2号線から
+smd	f	pla	006	3号線
+smd	f	pla	007	3号線に
+smd	f	pla	008	3号線から
+smd	f	pla	009	4号線
+smd	f	pla	010	4号線に
+smd	f	pla	011	4号線から
+#sheet	駅【下電】-放送(種別)
+smd	f	sor	000	普通車
+smd	f	sor	001	準急
+smd	f	sor	002	快速
+smd	f	sor	003	急行
+smd	f	sor	004	特急
+smd	f	sor	005	S特急
+smd	f	sor	006	区間特急
+smd	f	sor	007	直通特急
+smd	f	sor	008	区間準急
+smd	f	sor	009	区間急行
+smd	f	sor	010	区間快速
+smd	f	sor	011	快速急行
+smd	f	sor	012	快速特急
+smd	f	sor	013	回送列車
+smd	f	sor	014	臨時列車
+#sheet	駅【下電】-放送(行先)
+smd	f	for	000	湊川桜宮行き
+smd	f	for	001	北湊中央行き
+smd	f	for	002	望月行き
+smd	f	for	003	新都市口行き
+smd	f	for	004	住吉行き
+smd	f	for	005	有馬北宮東行き
+smd	f	for	006	北湊山下行き
+smd	f	for	007	湊川遊園前行き
+smd	f	for	008	新西園行き
+smd	f	for	009	周央口大野行き
+smd	f	for	010	北住吉行き
+smd	f	for	011	遊園山口行き
+smd	f	for	012	新開地行き
+smd	f	for	013	春日道行き
+smd	f	for	014	寺坂行き
+smd	f	for	015	桂行き
+smd	f	for	016	南桂行き
+smd	f	for	017	東山公園行き
+smd	f	for	018	国学院前行き
+smd	f	for	019	桃川台行き
+smd	f	for	020	四州千代田行き
+smd	f	for	021	南伯方学園都市行き
+#sheet	駅【下電】-効果音類
+smd	s	sse	000	発車ブザー(8秒)
+smd	s	sse	001	発車ブザー(30秒)
+smd	s	sse	002	発車ブザー(60秒)
+smd	s	sse	003	発車ベル(14秒)
+smd	s	sse	004	接近ブザー(40秒)
+smd	s	sse	005	発車ベル(5秒)
+smd	s	sse	006	発車ブザー(5秒)
+#sheet	車内-放送チャイム類
+itc	s	iml	000	♪メロディチャイム
+itc	s	iml	001	♪メロディチャイム
+itc	s	iml	002	♪メロディチャイム
+itc	s	iml	003	♪4音チャイム(ピンポンパンポン↓)
+itc	s	iml	004	♪4音チャイム(ピンポンパンポン↑)
+itc	s	iml	005	♪メロディチャイム
+itc	s	iml	006	♪メロディチャイム
+#sheet	車内-放送類①
+itc	f	var	000	お待たせしました
+itc	f	var	001	お忘れ物が無いようご注意ください
+itc	f	var	002	この電車は
+itc	f	var	003	この電車はこの駅まで
+itc	f	var	004	まもなく
+itc	f	var	005	各駅に停車します
+itc	f	var	006	駆け込み乗車は危険ですのでおやめください。皆様のご協力をお願いします。
+itc	f	var	007	お客様にお知らせします。次の駅では、可動式安全柵の設置工事を行っております。ご迷惑をおかけしますが、ご理解とご協力をお願いします。
+itc	f	var	008	次は
+itc	f	var	009	終点です
+itc	f	var	010	新開地方面へお越しの方は、同じホームでお待ち下さい。
+itc	f	var	011	千代田、南伯方学園都市方面へお越しの方は、同じホームでお待ち下さい。
+itc	f	var	012	電車が揺れますので、ご注意下さい。
+itc	f	var	013	南伯方学園都市方面へお越しの方は、同じホームでお待ち下さい。
+itc	f	var	014	発車までしばらくお待ちください
+itc	f	var	015	本日は、伯方市営地下鉄をご利用いただき、ありがとうございました。
+itc	f	var	016	本日は、伯方市営地下鉄ご利用いただき、ありがとうございます。
+itc	f	var	017	毎度ご乗車、ありがとうございます。
+itc	f	var	018	この電車は、次までです。
+itc	f	var	019	なお、電車とホームの間が広く空いている所があります。足元にご注意ください。
+itc	f	var	020	地下鉄線内の停車駅は
+itc	f	var	021	終着
+itc	f	var	022	電鉄四州海峡線、電鉄伯方港湾線、国鉄線伯方南駅方面は、次でお降りください。
+itc	f	var	023	電鉄椎名線をご利用のお客様は、お乗り換えください。
+itc	f	var	024	東西線をご利用のお客様は、向かい側の電車にお乗り換えください。
+itc	f	var	025	南北線をご利用のお客様は、向かい側の電車にお乗り換えください。
+itc	f	var	026	
+itc	f	var	027	
+itc	f	var	028	地下鉄東西線では自動運転を行っています。発車音が鳴り終わりますと扉が閉まりますので、無理なご乗車はおやめください。事故防止にご協力をお願いします。
+itc	f	var	029	
+itc	f	var	030	ご乗車の際は、扉付近に立ち止まらず車内の中程にお進みください。
+itc	f	var	031	座席で足を組んだり投げ出したりされますと、通路が狭くなるだけでなく、歩行するお客様の御迷惑となりますので、おやめください。
+itc	f	var	032	扉に手を触れていると、開くときに引き込まれる恐れがありますので扉に手を触れないよう、ご注意ください。
+itc	f	var	033	皆様にお願いします。踏切を渡る際、警報機が鳴り始めてからの横断は非常に危険ですのでおやめください。踏切事故防止に、ご協力をお願いします。
+itc	f	var	034	自転車の路上放置は、皆さまに迷惑がかかりますので、自転車置き場をご利用ください。
+itc	f	var	035	非常時は、落ち着いて、乗務員の指示に従って行動してください。
+#sheet	車内-放送類②(駅名)
+itc	f	snm	000	桂、桂です
+itc	f	snm	001	江守川、江守川です
+itc	f	snm	002	国学院前、国学院前です
+itc	f	snm	003	笹久保公園、笹久保公園です
+itc	f	snm	004	寺坂、寺坂です
+itc	f	snm	005	春日道、春日道です
+itc	f	snm	006	新開地、新開地です
+itc	f	snm	007	新淡路、新淡路です
+itc	f	snm	008	水神、水神です
+itc	f	snm	009	千代田、千代田です
+itc	f	snm	010	東山公園、東山公園です
+itc	f	snm	011	桃川台、桃川台です
+itc	f	snm	012	南桂、南桂です
+itc	f	snm	013	山雲寺、山雲寺です。
+itc	f	snm	014	東元町、東元町です。
+itc	f	snm	015	伯方南、伯方南です。
+itc	f	snm	016	新如月、新如月です。
+itc	f	snm	017	南伯方学園都市、南伯方学園都市です。
+itc	f	snm	018	磯上公園、磯上公園です。
+itc	f	snm	019	湊川桜宮、湊川桜宮です。
+itc	f	snm	020	七番町、七番町です。
+itc	f	snm	021	賀喜西口、賀喜西口です。
+itc	f	snm	022	東海新道、東海新道です。
+itc	f	snm	023	ドーム前、ドーム前です。
+itc	f	snm	024	桜ノ道、桜ノ道です。
+itc	f	snm	025	上汐利、上汐利です。
+itc	f	snm	026	浦代新町、浦代新町です。
+itc	f	snm	027	西桂山手、西桂山手です。
+itc	f	snm	028	夢野町、夢野町です。
+itc	f	snm	029	平野、平野です。
+itc	f	snm	030	西野山公園、西野山公園です。
+itc	f	snm	031	南区役所、南区役所です。
+itc	f	snm	032	一乗葉山公園、一乗葉山公園です。
+itc	f	snm	033	伯方西、伯方西です。
+#sheet	車内-放送類③(行先)
+itc	f	for	000	桂ゆきです
+itc	f	for	001	国学院前ゆきです
+itc	f	for	002	寺坂ゆきです
+itc	f	for	003	春日道ゆきです
+itc	f	for	004	新開地ゆきです
+itc	f	for	005	水神ゆきです
+itc	f	for	006	千代田ゆきです
+itc	f	for	007	東山公園ゆきです
+itc	f	for	008	桃川台ゆきです
+itc	f	for	009	南伯方学園都市ゆきです
+itc	f	for	010	湊川桜宮ゆきです
+itc	f	for	011	湊川遊園前ゆきです。
+itc	f	for	012	北湊中央ゆきです。
+itc	f	for	013	七番町ゆきです。
+itc	f	for	014	ドーム前ゆきです。
+itc	f	for	015	桜ノ道ゆきです。
+itc	f	for	016	西桂山手ゆきです。
+itc	f	for	017	一乗葉山公園ゆきです。
+itc	f	for	018	伯方西ゆきです。
+itc	f	for	019	南桂ゆきです。
+itc	f	for	207	千代田方面
+#sheet	車内-放送類④(種別)
+itc	f	sor	000	各駅停車です
+itc	f	sor	001	急行です
+itc	f	sor	002	準急行です
+itc	f	sor	003	通勤特急です
+itc	f	sor	004	特急です
+itc	f	sor	005	普通車です
+itc	f	sor	006	区間急行です
+#sheet	車内-放送類⑤(出口の方向)
+itc	f	exi	000	右側の扉が開きます。ご注意ください。
+itc	f	exi	001	左側の扉が開きます。ご注意ください。
+itc	f	exi	002	出口は右側です。
+itc	f	exi	003	出口は右側に変わります。
+itc	f	exi	004	出口は左側です。
+itc	f	exi	005	出口は左側に変わります。
+itc	ef	exi	000	Doors on left side will open.
+itc	ef	exi	001	Doors on right side will open.
+itc	ef	exi	002	Please be caraful the train doors.
+#sheet	車内-放送類⑥(〇〇の次は)
+itc	f	snx	000	東元町の次は
+itc	f	snx	001	新開地の次は
+itc	f	snx	002	水神の次は
+itc	f	snx	003	寺坂の次は
+itc	f	snx	004	桂の次は
+itc	f	snx	005	東山公園の次は
+itc	f	snx	006	国学院前の次は
+itc	f	snx	007	伯方南の次は
+itc	f	snx	008	桃川台の次は
+itc	f	snx	009	千代田の次は
+itc	f	snx	010	湊川桜宮の次は
+#sheet	車内-放送類⑦(〇〇に停まります)
+itc	f	sst	000	東元町に停まります
+itc	f	sst	001	新開地に停まります
+itc	f	sst	002	水神に停まります
+itc	f	sst	003	寺坂に停まります
+itc	f	sst	004	桂に停まります
+itc	f	sst	005	東山公園に停まります
+itc	f	sst	006	国学院前に停まります
+itc	f	sst	007	伯方南に停まります
+itc	f	sst	008	桃川台に停まります
+itc	f	sst	009	千代田に停まります
+itc	f	sst	010	湊川桜宮に停まります
+#sheet	車内-放送類⑧(駅名-英語)
+itc	ef	snm	000	Chiyoda
+itc	ef	snm	001	Emorigawa
+itc	ef	snm	002	Haruhimichi
+itc	ef	snm	003	Higashiyama-park
+itc	ef	snm	004	Katsura
+itc	ef	snm	005	Kokugakuin-mae
+itc	ef	snm	006	Minami hakata Gakuen Toshi
+itc	ef	snm	007	Minami-Katsura
+itc	ef	snm	008	Momokawadai
+itc	ef	snm	009	Sasakubo-park
+itc	ef	snm	010	Shin Awaji
+itc	ef	snm	011	Shinkaichi
+itc	ef	snm	012	Suijin
+itc	ef	snm	013	Terasaka
+itc	ef	snm	014	Sanunji
+itc	ef	snm	015	Hakata-Minami
+itc	ef	snm	016	Shin Kisaragi
+itc	ef	snm	017	Higashi-Motomachi
+itc	ef	snm	018	Minatogawa Sakuramiya
+itc	ef	snm	019	Minatogawa-Yuenmae
+itc	ef	snm	020	Kitamitanto-Chuo
+itc	ef	snm	021	Isogami-park
+itc	ef	snm	022	Nanabancho
+itc	ef	snm	023	Kaki-Nishiguchi
+itc	ef	snm	024	Dome mae
+itc	ef	snm	025	Sakuranomichi
+itc	ef	snm	026	Kamishiori
+itc	ef	snm	027	Urashiroshinmachi
+itc	ef	snm	028	Nishikatsura yamate
+itc	ef	snm	029	Yumenocho
+itc	ef	snm	030	Nishinoyama-park
+itc	ef	snm	031	Minami Ward Office
+itc	ef	snm	032	Ichijohayama-park
+itc	ef	snm	033	Hakata-Nishi
+itc	ef	snm	034	Tokai-Shimmichi
+#sheet	車内-放送類⑨(駅番号-英語)
+itc	ef	ssn	000	N-10
+itc	ef	ssn	001	N-11
+itc	ef	ssn	002	N-12
+itc	ef	ssn	003	N-13
+itc	ef	ssn	004	N-14
+itc	ef	ssn	005	N-15
+itc	ef	ssn	006	N-16
+itc	ef	ssn	007	N-17
+itc	ef	ssn	008	N-18
+itc	ef	ssn	009	N-19
+itc	ef	ssn	010	N-20
+itc	ef	ssn	011	N-21
+itc	ef	ssn	012	N-22
+itc	ef	ssn	013	N-23
+itc	ef	ssn	014	N-24
+itc	ef	ssn	015	N-25
+itc	ef	ssn	016	N-26
+itc	ef	ssn	017	N-09
+itc	ef	ssn	018	N-27
+itc	ef	ssn	019	N-08
+#sheet	車内-放送類⑩
+itc	ef	var	000	For passengers heading toward Chiyoda and Minami Hakata Gakuen Toshi Please wait at platform.
+itc	ef	var	001	For passengers heading toward Minami Hakata Gakuen Toshi Please wait at platform.
+itc	ef	var	002	For passengers heading toward Shinkaichi Please wait at platform.
+itc	ef	var	003	our final stop.
+itc	ef	var	004	Please change here for the
+itc	ef	var	005	Thank you for riding with Hakata City Subway today.
+itc	ef	var	006	Thank you for riding with Hakata City Subway
+itc	ef	var	007	The next station is
+itc	ef	var	008	The next stop is
+itc	ef	var	009	This Commuter Limited Express train is bound for
+itc	ef	var	010	This Express train is bound for
+itc	ef	var	011	This Limited Express train is bound for
+itc	ef	var	012	This Semi-Express train is bound for
+itc	ef	var	013	This stop is
+itc	ef	var	014	This train is bound for
+itc	ef	var	015	This train will go not further than this station.
+itc	ef	var	016	We will be departing soon.
+itc	ef	var	017	We will be stopping at
+itc	ef	var	018	We will soon be arraiving at
+itc	ef	var	019	Station Number
+itc	ef	var	020	after arriving at
+itc	ef	var	021	Harber Line and National rail services.
+itc	ef	var	022	Shiina-Line National rail services.
+itc	ef	var	023	
+itc	ef	var	024	
+itc	ef	var	025	towards Hakata west railway station.
+itc	ef	var	026	towards Hakata port.
+itc	ef	var	027	Line 4
+#sheet	車内-放送類⑪(広告)
+itc	f	adv	000	湊川桜宮駅(※磯上公園→湊川桜宮で使用してください。下電側からの列車では使用しません)
+itc	f	adv	001	磯上公園駅
+itc	f	adv	002	東元町駅
+itc	f	adv	003	新開地駅
+itc	f	adv	004	
+itc	f	adv	005	江守川駅
+itc	f	adv	006	水神駅
+itc	f	adv	007	寺坂駅
+itc	f	adv	008	笹久保公園駅
+itc	f	adv	009	桂駅
+itc	f	adv	010	南桂駅
+itc	f	adv	011	東山公園駅
+itc	f	adv	012	新淡路駅
+itc	f	adv	013	国学院前駅
+itc	f	adv	014	山雲寺駅
+itc	f	adv	015	桃川台駅
+itc	f	adv	016	伯方南駅
+itc	f	adv	017	千代田駅
+itc	f	adv	018	新如月駅
+itc	f	adv	019	南伯方学園都市駅
+#sheet	車内-放送類⑫(スポット放送)
+itc	f	spt	000	信号待ち
+itc	f	spt	001	時間調整
+itc	f	spt	002	ダイヤ乱れ
+itc	f	spt	003	♪ 次駅で運行打切
+itc	f	spt	004	♪ 行き先を変更
+#sheet	車内【下電】-放送類①
+its	f	var	000	本日も、下田電車をご利用いただきまして、ありがとうございます。
+its	f	var	001	本日も、下田電車をご利用いただきまして、ありがとうございました。
+its	f	var	002	次は
+its	f	var	003	出口は左側です。
+its	f	var	004	出口は右側です。
+its	f	var	005	両側の扉を開きます。
+its	f	var	006	お忘れ物のないようご注意ください。
+its	f	var	007	電車とホームの間が空いておりますので、足元にご注意ください。
+its	f	var	008	遊園山口、麻代方面へお越しの方は、お乗り換えください。
+its	f	var	009	この電車は
+its	f	var	010	湊川遊園前止まりです。
+its	f	var	011	遊園山口方面は④・⑤号線、麻代方面は⑥・⑦号線へお越しください。
+its	f	var	012	終着
+#sheet	車内【下電】-放送類②(駅名)
+its	f	snm	000	湊川桜宮、湊川桜宮です。
+its	f	snm	001	湊川北小路、市役所前です。
+its	f	snm	002	丸山、丸山です。
+its	f	snm	003	板屋、板屋です。
+its	f	snm	004	湊川遊園前、遊園前です。
+#sheet	車内【下電】-放送類③(種別)
+its	f	sor	000	各駅停車
+its	f	sor	001	快速
+its	f	sor	002	準急
+its	f	sor	003	急行
+its	f	sor	004	S特急
+#sheet	車内【下電】-放送類④(行先)
+its	f	for	000	春日道行きです。
+its	f	for	001	新開地行きです。
+its	f	for	002	四州千代田行きです。
+its	f	for	003	南桂行きです。
+its	f	for	004	桂行きです。
+its	f	for	005	南伯方学園都市行きです。
+its	f	for	006	寺坂行きです。
+its	f	for	007	桃川台行きです。
+its	f	for	008	東山公園行きです。
+its	f	for	009	国学院前行きです。
+its	f	for	010	望月行きです。
+its	f	for	011	北湊中央行きです。
+its	f	for	012	新都市口行きです。
+its	f	for	013	住吉行きです。
+its	f	for	014	有馬北宮東行きです。
+its	f	for	015	北湊山下行きです。
+its	f	for	016	湊川遊園前行きです。
+its	f	for	017	湊川桜宮行きです。
+its	f	for	018	新西園行きです。
+its	f	for	019	周央口大野行きです。
+its	f	for	020	北住吉行きです。
+its	f	for	021	遊園山口行きです。
+#sheet	効果音類
+#sheet	その他
+@	HC3HD1
+@	HC3HD2
+@	HC3HD3
+@	HC3HD4
+@	HC3HD5
+@	SDAS1
+@	custom.umisaki_bougo
+@	itc_f_for_100
+@	itc_f_for_101
+@	itc_f_for_102
+@	itc_f_for_103
+@	itc_f_for_104
+@	itc_f_for_105
+@	itc_f_for_106
+@	itc_f_for_107
+@	itc_f_for_108
+@	itc_f_for_109
+@	itc_f_for_110
+@	itc_f_for_111
+@	itc_f_for_112
+@	itc_f_for_113
+@	itc_f_for_114
+@	itc_f_for_115
+@	itc_f_for_116
+@	itc_f_for_117
+@	itc_f_for_118
+@	itc_f_for_119
+@	its_f_snm_104
+@	kaisatugai
+@	kaisatunai
+@	sta_f_for_021
+@	sta_f_for_100
+@	sta_f_for_101
+@	sta_f_for_102
+@	sta_f_for_103
+@	sta_f_for_104
+@	sta_f_for_105
+@	sta_f_for_106
+@	sta_f_for_107
+@	sta_f_for_108
+@	sta_f_for_109
+@	sta_f_for_110
+@	sta_f_for_111
+@	sta_f_for_112
+@	sta_f_for_113
+@	sta_f_for_114
+@	sta_f_for_115
+@	sta_f_for_116
+@	sta_f_for_117
+@	sta_f_for_118
+@	sta_f_for_119
+@	sta_f_for_120
+@	sta_m_for_021
+@	sta_m_for_100
+@	sta_m_for_101
+@	sta_m_for_102
+@	sta_m_for_103
+@	sta_m_for_104
+@	sta_m_for_105
+@	sta_m_for_106
+@	sta_m_for_107
+@	sta_m_for_108
+@	sta_m_for_109
+@	sta_m_for_110
+@	sta_m_for_111
+@	sta_m_for_112
+@	sta_m_for_113
+@	sta_m_for_114
+@	sta_m_for_115
+@	sta_m_for_116
+@	sta_m_for_117
+@	sta_m_for_118
+@	sta_m_for_119
+@	sta_m_for_120
+@	t_itc_f_ina_000
+@	t_itc_f_ina_001
+@	t_itc_f_ina_002
+@	t_itc_f_ina_003
+@	t_itc_f_ina_004
+@	t_itc_f_ina_005
+@	t_itc_f_ina_006
+@	t_itc_f_ina_007
+@	tori

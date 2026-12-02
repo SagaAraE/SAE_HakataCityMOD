@@ -51,6 +51,10 @@ public class CommonProxy {
     public void openSpeakerGui(int x, int y, int z) {
     }
 
+    /** 遠隔放送の状態が届いた。 */
+    public void handleRemoteState(hakatacity.network.MsgRemoteState msg) {
+    }
+
     /** 届いた放送を再生する。 */
     public void handleVoiceOut(MsgVoiceOut msg) {
     }

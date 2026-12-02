@@ -15,8 +15,10 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.World;
 
 /**
- * 遠隔放送ブロック。レッドストーン信号がオフ→オンになったとき、設定したチャンネルの駅放送スピーカーへ音声を流す。
- * 連続再生モードでは、信号を受けている間、再生が終わるたびに続けて流す（信号が切れたら今の分を最後まで流して止める）。
+ * 遠隔放送ブロック。レッドストーン信号を受けたとき（オフ→オン、またはオンのまま強さが変わったとき）、
+ * 信号の強さ（1〜15）と同じ番号の放送パターンを、設定したチャンネルの駅放送スピーカーへ流す。
+ * 連続再生モードでは、信号を受けている間、再生が終わるたびにその時点の強さのパターンを続けて流す
+ * （信号が切れたら今の分を最後まで流して止める）。
  * 右クリックで設定画面（OPのみ）。
  */
 public class BlockRemoteBroadcaster extends BlockContainer {
@@ -45,9 +47,8 @@ public class BlockRemoteBroadcaster extends BlockContainer {
                 player.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.adminOnly"));
             } else if (te instanceof TileEntityRemoteBroadcaster) {
                 TileEntityRemoteBroadcaster rb = (TileEntityRemoteBroadcaster) te;
-                HakataNetwork.CHANNEL.sendTo(new MsgOpenRemoteGui(x, y, z, rb.getChannel(), rb.getSound(),
-                        rb.isContinuous(), RemoteClips.names(), StationRegistry.get(world).channelNames()),
-                        (EntityPlayerMP) player);
+                HakataNetwork.CHANNEL.sendTo(new MsgOpenRemoteGui(x, y, z, rb.settingsTag(),
+                        StationRegistry.get(world).channelNames()), (EntityPlayerMP) player);
             }
         }
         return true;
@@ -59,7 +60,7 @@ public class BlockRemoteBroadcaster extends BlockContainer {
         if (!world.isRemote) {
             TileEntity te = world.getTileEntity(x, y, z);
             if (te instanceof TileEntityRemoteBroadcaster) {
-                ((TileEntityRemoteBroadcaster) te).lastPowered = world.isBlockIndirectlyGettingPowered(x, y, z);
+                ((TileEntityRemoteBroadcaster) te).lastStrength = world.getStrongestIndirectPower(x, y, z);
             }
         }
     }
@@ -74,13 +75,13 @@ public class BlockRemoteBroadcaster extends BlockContainer {
             return;
         }
         TileEntityRemoteBroadcaster rb = (TileEntityRemoteBroadcaster) te;
-        boolean powered = world.isBlockIndirectlyGettingPowered(x, y, z);
-        if (powered && !rb.lastPowered) {
-            RemoteBroadcastServer.trigger(world.provider.dimensionId, x, y, z, rb.getChannel(), rb.getSound(),
-                    rb.isContinuous());
+        int strength = world.getStrongestIndirectPower(x, y, z);
+        // 信号がオフ→オンになったとき、またはオンのまま強さが変わったときに、その強さのパターンを流す
+        if (strength > 0 && strength != rb.lastStrength) {
+            RemoteBroadcastServer.trigger(world.provider.dimensionId, x, y, z, rb, strength);
         }
-        if (powered != rb.lastPowered) {
-            rb.lastPowered = powered;
+        if (strength != rb.lastStrength) {
+            rb.lastStrength = strength;
             rb.markDirty();
         }
     }

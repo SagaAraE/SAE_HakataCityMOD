@@ -40,7 +40,17 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void openChannelGui() {
-        Minecraft.getMinecraft().displayGuiScreen(new GuiChannelSelect());
+        Minecraft mc = Minecraft.getMinecraft();
+        hakatacity.broadcast.station.ChannelSelection sel = mc.thePlayer != null
+                ? hakatacity.broadcast.item.ItemStationMic.getSelection(mc.thePlayer.getHeldItem())
+                : new hakatacity.broadcast.station.ChannelSelection();
+        mc.displayGuiScreen(new GuiChannelSelect(null, null, sel, new GuiChannelSelect.Callback() {
+            @Override
+            public void done(hakatacity.broadcast.station.ChannelSelection selection) {
+                hakatacity.network.HakataNetwork.CHANNEL.sendToServer(
+                        new hakatacity.network.MsgSetMicChannel(selection));
+            }
+        }));
     }
 
     @Override
@@ -61,7 +71,16 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void handleVoiceEnd(int speakerId) {
-        ClientVoice.onVoiceEnd(speakerId);
+        if (hakatacity.client.audio.RemoteVoice.isRemote(speakerId)) {
+            hakatacity.client.audio.RemoteVoice.onEnd(speakerId);
+        } else {
+            ClientVoice.onVoiceEnd(speakerId);
+        }
+    }
+
+    @Override
+    public void handleRemoteState(hakatacity.network.MsgRemoteState msg) {
+        hakatacity.client.audio.RemoteVoice.onState(msg);
     }
 
     @Override

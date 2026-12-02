@@ -29,6 +29,8 @@ public final class VoiceStream {
     public volatile float sideX, sideZ;
     public volatile int[][] speakers = new int[0][]; // {x, y, z, wx, wy, wz}
     public volatile float edgeGain;
+    /** 遠隔放送で、駅マイクの放送中に音量を下げる割合（1 = そのまま） */
+    public volatile float duck = 1F;
 
     // メインスレッドが決める聞こえ方
     public volatile float targetGain;

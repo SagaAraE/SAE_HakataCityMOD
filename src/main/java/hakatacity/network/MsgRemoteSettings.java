@@ -9,27 +9,24 @@ import hakatacity.core.BroadcastPermission;
 import hakatacity.core.ServerTasks;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 
-/** クライアント → サーバー：遠隔放送ブロックの設定（チャンネル・音声）を保存する。OPのみ。 */
+/** クライアント → サーバー：遠隔放送ブロックの設定（パターン・チャンネル・再生モード）を保存する。OPのみ。 */
 public class MsgRemoteSettings implements IMessage {
 
     public int x, y, z;
-    public String channel = "";
-    public String sound = "";
-    public boolean continuous;
+    public NBTTagCompound settings = new NBTTagCompound();
 
     public MsgRemoteSettings() {
     }
 
-    public MsgRemoteSettings(int x, int y, int z, String channel, String sound, boolean continuous) {
-        this.continuous = continuous;
+    public MsgRemoteSettings(int x, int y, int z, NBTTagCompound settings) {
         this.x = x;
         this.y = y;
         this.z = z;
-        this.channel = channel;
-        this.sound = sound;
+        this.settings = settings;
     }
 
     @Override
@@ -37,9 +34,7 @@ public class MsgRemoteSettings implements IMessage {
         x = buf.readInt();
         y = buf.readInt();
         z = buf.readInt();
-        channel = ByteBufUtils.readUTF8String(buf);
-        sound = ByteBufUtils.readUTF8String(buf);
-        continuous = buf.readBoolean();
+        settings = ByteBufUtils.readTag(buf);
     }
 
     @Override
@@ -47,9 +42,7 @@ public class MsgRemoteSettings implements IMessage {
         buf.writeInt(x);
         buf.writeInt(y);
         buf.writeInt(z);
-        ByteBufUtils.writeUTF8String(buf, channel);
-        ByteBufUtils.writeUTF8String(buf, sound);
-        buf.writeBoolean(continuous);
+        ByteBufUtils.writeTag(buf, settings);
     }
 
     public static class Handler implements IMessageHandler<MsgRemoteSettings, IMessage> {
@@ -63,14 +56,14 @@ public class MsgRemoteSettings implements IMessage {
                         player.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.adminOnly"));
                         return;
                     }
-                    if (player.getDistanceSq(m.x + 0.5D, m.y + 0.5D, m.z + 0.5D) > 16.0D * 16.0D) {
+                    if (m.settings == null
+                            || player.getDistanceSq(m.x + 0.5D, m.y + 0.5D, m.z + 0.5D) > 16.0D * 16.0D) {
                         return;
                     }
                     TileEntity te = player.worldObj.getTileEntity(m.x, m.y, m.z);
                     if (te instanceof TileEntityRemoteBroadcaster) {
-                        ((TileEntityRemoteBroadcaster) te).applySettings(m.channel, m.sound, m.continuous);
-                        player.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.remoteSaved",
-                                ((TileEntityRemoteBroadcaster) te).getChannel()));
+                        ((TileEntityRemoteBroadcaster) te).applySettingsTag(m.settings);
+                        player.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.remoteSaved2"));
                     }
                 }
             });

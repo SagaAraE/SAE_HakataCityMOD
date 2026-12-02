@@ -83,7 +83,7 @@ public class VoiceServer {
     private static final class Session {
         final EntityPlayerMP player;
         final byte type;
-        String channel = "";
+        List<String> channels = new ArrayList<String>();
         List<Entity> cars = new ArrayList<Entity>();
         float[] halfLengths = new float[0];
         /** 車外放送で放送する側の向き（水平の単位ベクトル） */
@@ -265,14 +265,21 @@ public class VoiceServer {
         if (held == null || !(held.getItem() instanceof ItemStationMic)) {
             return "sae_hakatacity.msg.holdStationMic";
         }
-        String ch = ItemStationMic.getChannel(held);
-        if (ch.isEmpty()) {
+        List<String> chs = ItemStationMic.getSelection(held).active();
+        if (chs.isEmpty()) {
             return "sae_hakatacity.msg.noChannel";
         }
-        if (!StationRegistry.get(p.worldObj).hasChannel(ch)) {
+        StationRegistry reg = StationRegistry.get(p.worldObj);
+        List<String> existing = new ArrayList<String>();
+        for (String ch : chs) {
+            if (reg.hasChannel(ch)) {
+                existing.add(ch);
+            }
+        }
+        if (existing.isEmpty()) {
             return "sae_hakatacity.msg.channelNotFound";
         }
-        s.channel = ch;
+        s.channels = existing;
         return null;
     }
 
@@ -336,37 +343,40 @@ public class VoiceServer {
     }
 
     private static void relayStation(Session s) {
-        relayToChannel(s.channel, s.player.getEntityId(), s.pendingSeq, new ArrayList<byte[]>(s.pending),
+        relayToChannels(s.channels, s.player.getEntityId(), s.pendingSeq, new ArrayList<byte[]>(s.pending),
                 s.listeners);
     }
 
     /**
-     * そのチャンネルの放送スピーカーの範囲内にいる人へ、駅放送として音声を送る。
-     * 駅マイクの放送と、遠隔放送ブロックの放送の両方で使う。
+     * 選んだチャンネル（複数可）の放送スピーカーの範囲内にいる人と、その人の近くのスピーカー。
+     * 同じ人が複数のチャンネルの範囲にいても1人分にまとめる（二重に鳴らないように）。
      */
-    public static void relayToChannel(String channel, int speakerId, int firstSeq, List<byte[]> frames,
-                                      Set<EntityPlayerMP> listeners) {
+    public static Map<EntityPlayerMP, List<StationRegistry.Entry>> listenersOf(List<String> channels) {
+        Map<EntityPlayerMP, List<StationRegistry.Entry>> result = new HashMap<EntityPlayerMP, List<StationRegistry.Entry>>();
         MinecraftServer server = MinecraftServer.getServer();
-        if (server == null || frames.isEmpty()) {
-            return;
+        if (server == null || channels == null || channels.isEmpty()) {
+            return result;
         }
         WorldServer overworld = server.worldServerForDimension(0);
         if (overworld == null) {
-            return;
+            return result;
         }
-        List<StationRegistry.Entry> speakers = StationRegistry.get(overworld).byChannel(channel);
-        if (speakers.isEmpty()) {
-            return;
-        }
-        // ディメンションごとに、範囲内にいる人を探す
+        StationRegistry reg = StationRegistry.get(overworld);
         Map<Integer, List<StationRegistry.Entry>> byDim = new HashMap<Integer, List<StationRegistry.Entry>>();
-        for (StationRegistry.Entry sp : speakers) {
-            List<StationRegistry.Entry> list = byDim.get(sp.dim);
-            if (list == null) {
-                list = new ArrayList<StationRegistry.Entry>();
-                byDim.put(sp.dim, list);
+        Set<String> seen = new HashSet<String>();
+        for (String ch : channels) {
+            for (StationRegistry.Entry sp : reg.byChannel(ch)) {
+                String k = sp.dim + ":" + sp.x + ":" + sp.y + ":" + sp.z;
+                if (!seen.add(k)) {
+                    continue;
+                }
+                List<StationRegistry.Entry> list = byDim.get(sp.dim);
+                if (list == null) {
+                    list = new ArrayList<StationRegistry.Entry>();
+                    byDim.put(sp.dim, list);
+                }
+                list.add(sp);
             }
-            list.add(sp);
         }
         for (Map.Entry<Integer, List<StationRegistry.Entry>> d : byDim.entrySet()) {
             WorldServer world = server.worldServerForDimension(d.getKey());
@@ -384,36 +394,58 @@ public class VoiceServer {
                         }
                     }
                 }
-                if (near.isEmpty()) {
-                    continue;
+                if (!near.isEmpty()) {
+                    result.put(l, near);
                 }
-                MsgVoiceOut m = new MsgVoiceOut();
-                m.speakerId = speakerId;
-                m.type = BroadcastType.STATION;
-                m.firstSeq = firstSeq;
-                m.frames = frames;
-                m.edgeGain = (float) ServerConfig.stationEdgeGain;
-                int n = near.size();
-                m.spX = new int[n];
-                m.spY = new int[n];
-                m.spZ = new int[n];
-                m.spWX = new short[n];
-                m.spWY = new short[n];
-                m.spWZ = new short[n];
-                m.spEcho = new byte[n];
-                for (int i = 0; i < n; i++) {
-                    StationRegistry.Entry sp = near.get(i);
-                    m.spX[i] = sp.x;
-                    m.spY[i] = sp.y;
-                    m.spZ[i] = sp.z;
-                    m.spWX[i] = (short) sp.widthX;
-                    m.spWY[i] = (short) sp.widthY;
-                    m.spWZ[i] = (short) sp.widthZ;
-                    m.spEcho[i] = sp.echo;
-                }
-                HakataNetwork.CHANNEL.sendTo(m, l);
-                listeners.add(l);
             }
+        }
+        return result;
+    }
+
+    /** スピーカーの位置・範囲・エコーを {x, y, z, 幅X, 幅Y, 幅Z, エコー} の並びにする。 */
+    public static int[][] speakerArray(List<StationRegistry.Entry> near) {
+        int[][] a = new int[near.size()][];
+        for (int i = 0; i < a.length; i++) {
+            StationRegistry.Entry sp = near.get(i);
+            a[i] = new int[] {sp.x, sp.y, sp.z, sp.widthX, sp.widthY, sp.widthZ, sp.echo};
+        }
+        return a;
+    }
+
+    /** 選んだチャンネル（複数可）の放送スピーカーの範囲内にいる人へ、駅放送として音声を送る。 */
+    public static void relayToChannels(List<String> channels, int speakerId, int firstSeq, List<byte[]> frames,
+                                       Set<EntityPlayerMP> listeners) {
+        if (frames.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<EntityPlayerMP, List<StationRegistry.Entry>> e : listenersOf(channels).entrySet()) {
+            List<StationRegistry.Entry> near = e.getValue();
+            MsgVoiceOut m = new MsgVoiceOut();
+            m.speakerId = speakerId;
+            m.type = BroadcastType.STATION;
+            m.firstSeq = firstSeq;
+            m.frames = frames;
+            m.edgeGain = (float) ServerConfig.stationEdgeGain;
+            int n = near.size();
+            m.spX = new int[n];
+            m.spY = new int[n];
+            m.spZ = new int[n];
+            m.spWX = new short[n];
+            m.spWY = new short[n];
+            m.spWZ = new short[n];
+            m.spEcho = new byte[n];
+            for (int i = 0; i < n; i++) {
+                StationRegistry.Entry sp = near.get(i);
+                m.spX[i] = sp.x;
+                m.spY[i] = sp.y;
+                m.spZ[i] = sp.z;
+                m.spWX[i] = (short) sp.widthX;
+                m.spWY[i] = (short) sp.widthY;
+                m.spWZ[i] = (short) sp.widthZ;
+                m.spEcho[i] = sp.echo;
+            }
+            HakataNetwork.CHANNEL.sendTo(m, e.getKey());
+            listeners.add(e.getKey());
         }
     }
 
@@ -428,11 +460,15 @@ public class VoiceServer {
         listeners.clear();
     }
 
-    /** そのチャンネルで、今だれかが駅マイクで放送しているか（遠隔放送の音量を下げるため）。 */
-    public static boolean isChannelLive(String channel) {
+    /** 選んだチャンネルのどれかで、今だれかが駅マイクで放送しているか（遠隔放送の音量を下げるため）。 */
+    public static boolean isAnyChannelLive(List<String> channels) {
         for (Session s : SESSIONS.values()) {
-            if (s.type == BroadcastType.STATION && channel.equals(s.channel)) {
-                return true;
+            if (s.type == BroadcastType.STATION) {
+                for (String ch : s.channels) {
+                    if (channels.contains(ch)) {
+                        return true;
+                    }
+                }
             }
         }
         return false;

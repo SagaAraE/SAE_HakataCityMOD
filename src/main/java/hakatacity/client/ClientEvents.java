@@ -70,12 +70,14 @@ public class ClientEvents {
         }
         boolean keyDown = TALK.getIsKeyPressed();
         VoiceSender.tick(keyDown);
+        hakatacity.client.audio.RemoteVoice.tick();
         ClientVoice.tick();
     }
 
     @SubscribeEvent
     public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         VoiceSender.reset();
+        hakatacity.client.audio.RemoteVoice.clear();
         ClientVoice.clear();
         ClientState.reset();
     }
@@ -100,7 +102,7 @@ public class ClientEvents {
                 : "sae_hakatacity.hud.stationOnAir";
         String text = StatCollector.translateToLocal(key);
         if (VoiceSender.type == BroadcastType.STATION && mc.thePlayer != null) {
-            String ch = ItemStationMic.getChannel(mc.thePlayer.getHeldItem());
+            String ch = ItemStationMic.getChannelSummary(mc.thePlayer.getHeldItem());
             if (!ch.isEmpty()) {
                 text += " [" + ch + "]";
             }
@@ -126,7 +128,8 @@ public class ClientEvents {
         if (!holdingMic && editing == null) {
             return;
         }
-        String micChannel = holdingMic ? ItemStationMic.getChannel(held) : "";
+        java.util.List<String> micChannels = holdingMic ? ItemStationMic.getSelection(held).active()
+                : new java.util.ArrayList<String>();
 
         float pt = event.partialTicks;
         double px = player.lastTickPosX + (player.posX - player.lastTickPosX) * pt;
@@ -151,7 +154,7 @@ public class ClientEvents {
             }
             boolean isEditing = editing != null
                     && editing.x == sp.xCoord && editing.y == sp.yCoord && editing.z == sp.zCoord;
-            boolean sameChannel = !micChannel.isEmpty() && micChannel.equals(sp.getChannel());
+            boolean sameChannel = micChannels.contains(sp.getChannel());
             if (isEditing) {
                 GL11.glColor4f(1.0F, 1.0F, 0.3F, 0.9F);   // 編集中：黄
             } else if (sameChannel) {

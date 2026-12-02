@@ -132,6 +132,20 @@ public final class ClientVoice {
         }
     }
 
+    /** 遠隔放送・試聴用の受信状態（無ければ作る。駅放送の聞こえ方）。 */
+    public static VoiceStream remoteStream(int speakerId) {
+        VoiceStream s = STREAMS.get(speakerId);
+        if (s == null || (s.ended && s.queue.isEmpty())) {
+            s = new VoiceStream(speakerId);
+            s.type = BroadcastType.STATION;
+            s.profile = BroadcastType.STATION;
+            s.lastPacketMs = System.currentTimeMillis();
+            STREAMS.put(speakerId, s);
+        }
+        VoiceMixer.ensureRunning();
+        return s;
+    }
+
     public static void onVoiceEnd(int speakerId) {
         VoiceStream s = STREAMS.get(speakerId);
         if (s != null) {
@@ -170,6 +184,11 @@ public final class ClientVoice {
                 s.targetPan = 0F;
                 continue;
             }
+            if (s.speakerId == RemoteVoice.PREVIEW_ID) {
+                s.targetGain = master; // 試聴は自分だけに、そのままの大きさで
+                s.targetPan = 0F;
+                continue;
+            }
             if (player == null || world == null) {
                 s.targetGain = 0F;
                 continue;
@@ -184,7 +203,7 @@ public final class ClientVoice {
                 s.targetPan = 0F;
             } else {
                 float[] gp = stationGain(s, x, y, z, player.rotationYaw);
-                s.targetGain = gp[0] * (ClientConfig.stationVolume / 100F) * master;
+                s.targetGain = gp[0] * (ClientConfig.stationVolume / 100F) * master * s.duck;
                 s.targetPan = gp[1];
                 if (gp[2] >= 0F) {
                     s.echoMode = (byte) gp[2];
