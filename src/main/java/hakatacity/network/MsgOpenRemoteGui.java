@@ -16,12 +16,18 @@ public class MsgOpenRemoteGui implements IMessage {
     public int x, y, z;
     public String channel = "";
     public String sound = "";
+    public boolean continuous;
     public List<String> sounds = new ArrayList<String>();
+    /** 選べるチャンネル（名前順） */
+    public List<String> channels = new ArrayList<String>();
 
     public MsgOpenRemoteGui() {
     }
 
-    public MsgOpenRemoteGui(int x, int y, int z, String channel, String sound, List<String> sounds) {
+    public MsgOpenRemoteGui(int x, int y, int z, String channel, String sound, boolean continuous,
+                            List<String> sounds, List<String> channels) {
+        this.continuous = continuous;
+        this.channels = channels;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -37,11 +43,9 @@ public class MsgOpenRemoteGui implements IMessage {
         z = buf.readInt();
         channel = ByteBufUtils.readUTF8String(buf);
         sound = ByteBufUtils.readUTF8String(buf);
-        int n = Math.min(buf.readUnsignedShort(), 1000);
-        sounds = new ArrayList<String>();
-        for (int i = 0; i < n; i++) {
-            sounds.add(ByteBufUtils.readUTF8String(buf));
-        }
+        continuous = buf.readBoolean();
+        sounds = readList(buf);
+        channels = readList(buf);
     }
 
     @Override
@@ -51,10 +55,25 @@ public class MsgOpenRemoteGui implements IMessage {
         buf.writeInt(z);
         ByteBufUtils.writeUTF8String(buf, channel);
         ByteBufUtils.writeUTF8String(buf, sound);
-        int n = Math.min(sounds.size(), 1000);
+        buf.writeBoolean(continuous);
+        writeList(buf, sounds);
+        writeList(buf, channels);
+    }
+
+    private static List<String> readList(ByteBuf buf) {
+        int n = Math.min(buf.readUnsignedShort(), 2000);
+        List<String> list = new ArrayList<String>();
+        for (int i = 0; i < n; i++) {
+            list.add(ByteBufUtils.readUTF8String(buf));
+        }
+        return list;
+    }
+
+    private static void writeList(ByteBuf buf, List<String> list) {
+        int n = Math.min(list.size(), 2000);
         buf.writeShort(n);
         for (int i = 0; i < n; i++) {
-            ByteBufUtils.writeUTF8String(buf, sounds.get(i));
+            ByteBufUtils.writeUTF8String(buf, list.get(i));
         }
     }
 

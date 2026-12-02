@@ -1,5 +1,6 @@
 package hakatacity.broadcast.remote;
 
+import hakatacity.broadcast.station.StationRegistry;
 import hakatacity.core.BroadcastPermission;
 import hakatacity.core.ModContent;
 import hakatacity.network.HakataNetwork;
@@ -15,6 +16,7 @@ import net.minecraft.world.World;
 
 /**
  * 遠隔放送ブロック。レッドストーン信号がオフ→オンになったとき、設定したチャンネルの駅放送スピーカーへ音声を流す。
+ * 連続再生モードでは、信号を受けている間、再生が終わるたびに続けて流す（信号が切れたら今の分を最後まで流して止める）。
  * 右クリックで設定画面（OPのみ）。
  */
 public class BlockRemoteBroadcaster extends BlockContainer {
@@ -44,7 +46,8 @@ public class BlockRemoteBroadcaster extends BlockContainer {
             } else if (te instanceof TileEntityRemoteBroadcaster) {
                 TileEntityRemoteBroadcaster rb = (TileEntityRemoteBroadcaster) te;
                 HakataNetwork.CHANNEL.sendTo(new MsgOpenRemoteGui(x, y, z, rb.getChannel(), rb.getSound(),
-                        RemoteClips.names()), (EntityPlayerMP) player);
+                        rb.isContinuous(), RemoteClips.names(), StationRegistry.get(world).channelNames()),
+                        (EntityPlayerMP) player);
             }
         }
         return true;
@@ -73,7 +76,8 @@ public class BlockRemoteBroadcaster extends BlockContainer {
         TileEntityRemoteBroadcaster rb = (TileEntityRemoteBroadcaster) te;
         boolean powered = world.isBlockIndirectlyGettingPowered(x, y, z);
         if (powered && !rb.lastPowered) {
-            RemoteBroadcastServer.trigger(world.provider.dimensionId, x, y, z, rb.getChannel(), rb.getSound());
+            RemoteBroadcastServer.trigger(world.provider.dimensionId, x, y, z, rb.getChannel(), rb.getSound(),
+                    rb.isContinuous());
         }
         if (powered != rb.lastPowered) {
             rb.lastPowered = powered;

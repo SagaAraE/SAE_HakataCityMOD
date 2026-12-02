@@ -4,6 +4,8 @@ import hakatacity.broadcast.audio.AdpcmCodec;
 import hakatacity.broadcast.server.VoiceServer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.WorldServer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,7 +18,8 @@ import java.util.Set;
 /**
  * 遠隔放送の再生（サーバー側）。レッドストーン信号を受けた遠隔放送ブロックごとに、
  * 音声を 20ms ずつ圧縮して、設定したチャンネルの駅放送スピーカーの範囲内の人へ流す。
- *  ・再生中にもう一度信号が来たら、終わってから続けてもう一度流す（少し間を空ける）
+ *  ・1回モード：再生中にもう一度信号が来たら、終わってから続けてもう一度流す（0.5秒あける）
+ *  ・連続モード：信号を受けている間、再生が終わるたびに間を空けずに次を流す。切れたら今の分で止める
  *  ・同じチャンネルで駅マイクの放送をしている間は、遠隔放送の音量を下げる
  * VoiceServer のサーバーtickから呼ばれる。
  */
@@ -35,6 +38,8 @@ public final class RemoteBroadcastServer {
     private static final int PREBUFFER = 3;
 
     private static final class Play {
+        final int dim, x, y, z;
+        final boolean continuous;
         final int speakerId;
         final String channel;
         final short[] pcm;
@@ -47,7 +52,12 @@ public final class RemoteBroadcastServer {
         double duck = 1.0D;
         boolean finished;
 
-        Play(int speakerId, String channel, short[] pcm) {
+        Play(int dim, int x, int y, int z, boolean continuous, int speakerId, String channel, short[] pcm) {
+            this.dim = dim;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.continuous = continuous;
             this.speakerId = speakerId;
             this.channel = channel;
             this.pcm = pcm;
@@ -64,14 +74,14 @@ public final class RemoteBroadcastServer {
     }
 
     /** 遠隔放送ブロックが信号を受けた。 */
-    public static void trigger(int dim, int x, int y, int z, String channel, String sound) {
+    public static void trigger(int dim, int x, int y, int z, String channel, String sound, boolean continuous) {
         if (channel == null || channel.isEmpty()) {
             return;
         }
         String k = key(dim, x, y, z);
         Play p = PLAYS.get(k);
         if (p != null && !p.finished) {
-            if (p.queued < MAX_QUEUE) {
+            if (!p.continuous && p.queued < MAX_QUEUE) {
                 p.queued++;
             }
             return;
@@ -82,7 +92,7 @@ public final class RemoteBroadcastServer {
         }
         // 放送している人の番号（エンティティ番号と重ならないよう負の数にする）
         int id = -2 - (Math.abs(k.hashCode()) % 1000000000);
-        PLAYS.put(k, new Play(id, channel, pcm));
+        PLAYS.put(k, new Play(dim, x, y, z, continuous, id, channel, pcm));
     }
 
     /** 遠隔放送ブロックが壊されたら、再生待ちを消す（流れている分は最後まで流す）。 */
@@ -109,7 +119,9 @@ public final class RemoteBroadcastServer {
                 short[] f = new short[AdpcmCodec.FRAME_SAMPLES];
                 for (int i = 0; i < f.length; i++) {
                     if (p.pos >= p.pcm.length) {
-                        if (p.queued > 0) {
+                        if (p.continuous && stillPowered(p)) {
+                            p.pos = 0; // 連続再生：間を空けずに次の再生
+                        } else if (p.queued > 0) {
                             p.queued--;
                             p.pos = -GAP;
                         } else {
@@ -133,6 +145,15 @@ public final class RemoteBroadcastServer {
                 it.remove();
             }
         }
+    }
+
+    /** 遠隔放送ブロックが今もレッドストーン信号を受けているか（読み込まれていなければ false）。 */
+    private static boolean stillPowered(Play p) {
+        MinecraftServer server = MinecraftServer.getServer();
+        WorldServer world = server != null ? server.worldServerForDimension(p.dim) : null;
+        return world != null && world.blockExists(p.x, p.y, p.z)
+                && world.getBlock(p.x, p.y, p.z) instanceof BlockRemoteBroadcaster
+                && world.isBlockIndirectlyGettingPowered(p.x, p.y, p.z);
     }
 
     public static void removeListener(EntityPlayer player) {

@@ -113,7 +113,6 @@ public final class VoiceSender {
         OUT.clear();
         resetEncoder = true;
         type = t;
-        MicCapture.envOnTransmit = BroadcastType.isConductor(t);
         HakataNetwork.CHANNEL.sendToServer(new MsgVoiceStart(t));
         transmitting = true;
         MicCapture.setTransmit(true);

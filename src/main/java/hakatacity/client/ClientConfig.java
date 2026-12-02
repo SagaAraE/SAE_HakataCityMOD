@@ -25,8 +25,8 @@ public final class ClientConfig {
     public static volatile int trainVolume = 100;
     /** 駅放送の受信音量（%） */
     public static volatile int stationVolume = 100;
-    /** 車掌マイク・マイクテストに混ぜる環境音（ゲーム内の音）の量（%、0で止める） */
-    public static volatile int envVolume = 10;
+    /** 放送に足すノイズ（1.8kHzのかすかなピー音・低いこもった環境音）の量（%） */
+    public static volatile int noiseVolume = 100;
 
     private static Configuration config;
 
@@ -40,9 +40,8 @@ public final class ClientConfig {
         sendVolume = clampSend(config.get(CAT, "sendVolume", 100, "送信音量（%、0〜1000）").getInt(100));
         trainVolume = clamp(config.get(CAT, "trainVolume", 100, "車内放送の受信音量（%、0〜500）").getInt(100));
         stationVolume = clamp(config.get(CAT, "stationVolume", 100, "駅放送の受信音量（%、0〜500）").getInt(100));
-        envVolume = Math.max(0, Math.min(100, config.get(CAT, "envVolume", 10,
-                "車掌マイク・マイクテストに混ぜる環境音（ゲーム内の音）の量（%、0〜100）。0にすると処理を止めて軽くなる")
-                .getInt(10)));
+        noiseVolume = Math.max(0, Math.min(100, config.get(CAT, "noiseVolume", 100,
+                "放送に足すノイズ（1.8kHzのかすかなピー音・低いこもった環境音）の量（%、0〜100）").getInt(100)));
         if (config.hasChanged()) {
             config.save();
         }
@@ -56,7 +55,7 @@ public final class ClientConfig {
         config.get(CAT, "sendVolume", 100).set(sendVolume);
         config.get(CAT, "trainVolume", 100).set(trainVolume);
         config.get(CAT, "stationVolume", 100).set(stationVolume);
-        config.get(CAT, "envVolume", 10).set(envVolume);
+        config.get(CAT, "noiseVolume", 100).set(noiseVolume);
         config.save();
     }
 

@@ -31,7 +31,6 @@ public class ClientProxy extends CommonProxy {
         ClientEvents events = new ClientEvents();
         FMLCommonHandler.instance().bus().register(events); // ClientTickEvent / 切断
         MinecraftForge.EVENT_BUS.register(events);          // 画面表示・範囲の枠線・ワールドを閉じたとき
-        MinecraftForge.EVENT_BUS.register(new hakatacity.client.audio.EnvSound.Listener()); // 鳴り始めた音
     }
 
     @Override

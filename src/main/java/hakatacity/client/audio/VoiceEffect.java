@@ -6,11 +6,12 @@ import hakatacity.broadcast.station.EchoMode;
 
 /**
  * 放送らしい音にする加工（クライアントの再生側、1人分の音声ごとに1つ）。
- * 順番：低音カット → 高音カット → 2〜3kHz を持ち上げる → 音量差を縮める（コンプレッサー）
- *       → 軽い歪み（小さなスピーカーの感じ） → 駅放送だけエコー
+ * 順番：300Hz〜4kHz だけを通す → 2〜3kHz を持ち上げる → 音量差を縮める（コンプレッサー）
+ *       → 軽い歪み（小さなスピーカーの感じ） → ノイズ（1.8kHzのかすかなピー音・低いこもった環境音）
+ *       → 始まりと終わりのクリック音 → 駅放送・車外放送はエコー
  *
- *  ・車内放送：400〜3000Hz に絞り、歪みをやや強めにした、車内スピーカーらしい音
- *  ・駅放送  ：300〜3500Hz で歪みは控えめ、エコー＋残響（地下用・地上用・屋内用はスピーカーごとの設定）
+ *  ・車内放送：歪みをやや強めにした、車内スピーカーらしい音
+ *  ・駅放送  ：歪みは控えめ、エコー＋残響（地下用・地上用・屋内用はスピーカーごとの設定）
  * 強さはいまは固定。
  */
 final class VoiceEffect {
@@ -57,8 +58,8 @@ final class VoiceEffect {
     VoiceEffect(byte profile) {
         this.profile = profile;
         boolean station = profile == BroadcastType.STATION;
-        double low = station ? 300.0D : 400.0D;
-        double high = station ? 3500.0D : 3000.0D;
+        double low = 300.0D;
+        double high = 4000.0D;
         // 2段重ねにして、境目より外の音を急に落とす（約24dB/オクターブ）
         hp1 = Biquad.highPass(low, 0.707D);
         hp2 = Biquad.highPass(low, 0.707D);
@@ -117,7 +118,27 @@ final class VoiceEffect {
     }
 
     /** 1サンプル（-1〜1）を加工する。 */
-    double process(double x) {
+    /** ノイズ：1.8kHz のかすかなピー音、低いこもった環境音（走行音・空調など）、始まりと終わりのクリック音 */
+    private static final double TONE_FREQ = 1800.0D;
+    private static final double TONE_AMP = 0.01D;
+    private static final double RUMBLE_A = 1.0D - Math.exp(-2.0D * Math.PI * 150.0D / RATE);
+    private static final double RUMBLE_GAIN = 0.45D;
+    private static final int CLICK_LEN = (int) (RATE * 0.006D);
+    private static final double CLICK_AMP = 0.35D;
+    private final java.util.Random random = new java.util.Random();
+    private double tonePhase;
+    private double rumble1, rumble2;
+    private int clickPos = CLICK_LEN;
+
+    /** クリック音（プチッ）を鳴らす。 */
+    void click() {
+        clickPos = 0;
+    }
+
+    /**
+     * 1サンプル（-1〜1）を加工する。noise はピー音・環境音の大きさ（0 で足さない）。
+     */
+    double process(double x, double noise) {
         double y = hp2.process(hp1.process(x));
         y = lp2.process(lp1.process(y));
         y = presence.process(y);
@@ -131,6 +152,25 @@ final class VoiceEffect {
 
         // 軽い歪み（大きいところほど丸める）
         y = Math.tanh(drive * y) / driveNorm;
+
+        if (noise > 0.0D) {
+            // 1.8kHz のかすかなピー音
+            tonePhase += 2.0D * Math.PI * TONE_FREQ / RATE;
+            if (tonePhase > 2.0D * Math.PI) {
+                tonePhase -= 2.0D * Math.PI;
+            }
+            y += Math.sin(tonePhase) * TONE_AMP * noise;
+            // 低いこもった環境音（雑音から 150Hz より上を削った「ゴー」という音）
+            rumble1 += RUMBLE_A * (random.nextGaussian() - rumble1);
+            rumble2 += RUMBLE_A * (rumble1 - rumble2);
+            y += rumble2 * RUMBLE_GAIN * noise;
+        }
+        if (clickPos < CLICK_LEN) {
+            // マイクのスイッチの「プチッ」
+            double t = clickPos / RATE;
+            y += CLICK_AMP * Math.exp(-t / 0.0015D) * Math.cos(2.0D * Math.PI * 1200.0D * t);
+            clickPos++;
+        }
 
         if (echoBuf != null) {
             echoWet += (targetWet - echoWet) * ECHO_SMOOTH;

@@ -8,7 +8,6 @@ import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.item.ItemStationMic;
 import hakatacity.broadcast.station.TileEntityStationSpeaker;
 import hakatacity.client.audio.ClientVoice;
-import hakatacity.client.audio.EnvSound;
 import hakatacity.client.audio.VoiceSender;
 import hakatacity.client.gui.GuiBroadcastSettings;
 import hakatacity.client.gui.GuiSpeakerSettings;
@@ -72,7 +71,6 @@ public class ClientEvents {
         boolean keyDown = TALK.getIsKeyPressed();
         VoiceSender.tick(keyDown);
         ClientVoice.tick();
-        EnvSound.tick();
     }
 
     @SubscribeEvent

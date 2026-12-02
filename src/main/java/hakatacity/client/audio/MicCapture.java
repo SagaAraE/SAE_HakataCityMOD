@@ -274,13 +274,7 @@ public final class MicCapture {
         }
     }
 
-    /** 送信中に環境音を混ぜるか（車掌マイクのとき true。VoiceSender が決める） */
-    public static volatile boolean envOnTransmit;
-
     private static void emit(short[] frame) {
-        if ((transmit && envOnTransmit) || test) {
-            EnvSound.mixInto(frame); // ゲーム内の音を少しだけマイクに混ぜる
-        }
         int peak = 0;
         for (short v : frame) {
             int a = Math.abs((int) v);

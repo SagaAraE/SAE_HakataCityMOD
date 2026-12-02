@@ -15,7 +15,7 @@ import java.util.List;
  *  ・マイク（入力デバイス）の選択 … ＜ ＞ で切り替え。先頭は「既定のデバイス」
  *  ・入力レベルメーター（画面を開いている間はマイクを開いて表示する）
  *  ・送信音量（0〜1000%）、車内放送の受信音量、駅放送の受信音量（0〜500%）
- *  ・環境音の量（0〜100%）… 車掌マイク・マイクテストに混ぜるゲーム内の音。0%で処理を止める
+ *  ・ノイズの量（0〜100%）… 放送に足す、かすかなピー音と低いこもった環境音の大きさ
  *  ・マイクテスト … オンの間、自分の声を実際の放送と同じ音質で自分に聞かせる（送信音量も反映）
  * 閉じると設定ファイルに保存する。
  */
@@ -67,7 +67,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         buttonList.add(trainSlider);
         buttonList.add(stationSlider);
         envSlider = new GuiPercentSlider(ID_ENV, cx - 150, y + 144, 300,
-                StatCollector.translateToLocal("sae_hakatacity.gui.envVolume"), 0, 100, 5, ClientConfig.envVolume);
+                StatCollector.translateToLocal("sae_hakatacity.gui.noiseVolume"), 0, 100, 5, ClientConfig.noiseVolume);
         buttonList.add(envSlider);
         testButton = new GuiButton(ID_TEST, cx - 150, y + 176, 148, 20, "");
         updateTestLabel();
@@ -113,7 +113,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         ClientConfig.sendVolume = sendSlider.getValue();
         ClientConfig.trainVolume = trainSlider.getValue();
         ClientConfig.stationVolume = stationSlider.getValue();
-        ClientConfig.envVolume = envSlider.getValue();
+        ClientConfig.noiseVolume = envSlider.getValue();
     }
 
     @Override

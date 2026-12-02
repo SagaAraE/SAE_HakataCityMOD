@@ -18,11 +18,13 @@ public class MsgRemoteSettings implements IMessage {
     public int x, y, z;
     public String channel = "";
     public String sound = "";
+    public boolean continuous;
 
     public MsgRemoteSettings() {
     }
 
-    public MsgRemoteSettings(int x, int y, int z, String channel, String sound) {
+    public MsgRemoteSettings(int x, int y, int z, String channel, String sound, boolean continuous) {
+        this.continuous = continuous;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -37,6 +39,7 @@ public class MsgRemoteSettings implements IMessage {
         z = buf.readInt();
         channel = ByteBufUtils.readUTF8String(buf);
         sound = ByteBufUtils.readUTF8String(buf);
+        continuous = buf.readBoolean();
     }
 
     @Override
@@ -46,6 +49,7 @@ public class MsgRemoteSettings implements IMessage {
         buf.writeInt(z);
         ByteBufUtils.writeUTF8String(buf, channel);
         ByteBufUtils.writeUTF8String(buf, sound);
+        buf.writeBoolean(continuous);
     }
 
     public static class Handler implements IMessageHandler<MsgRemoteSettings, IMessage> {
@@ -64,7 +68,7 @@ public class MsgRemoteSettings implements IMessage {
                     }
                     TileEntity te = player.worldObj.getTileEntity(m.x, m.y, m.z);
                     if (te instanceof TileEntityRemoteBroadcaster) {
-                        ((TileEntityRemoteBroadcaster) te).applySettings(m.channel, m.sound);
+                        ((TileEntityRemoteBroadcaster) te).applySettings(m.channel, m.sound, m.continuous);
                         player.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.remoteSaved",
                                 ((TileEntityRemoteBroadcaster) te).getChannel()));
                     }

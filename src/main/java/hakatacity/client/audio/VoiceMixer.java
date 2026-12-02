@@ -1,6 +1,7 @@
 package hakatacity.client.audio;
 
 import hakatacity.broadcast.audio.AdpcmCodec;
+import hakatacity.client.ClientConfig;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -135,9 +136,16 @@ public final class VoiceMixer {
         }
         s.fx.setEchoMode(s.echoMode);
         boolean echo = s.fx.hasEcho();
+        // 遠隔放送装置の音声（負の番号。マイクテストを除く）にはノイズ・クリック音を入れない
+        boolean noisy = s.speakerId >= 0 || s.speakerId == ClientVoice.TEST_ID;
+        boolean voice = false;
         short[] pcm = s.queue.poll();
         if (pcm == null) {
-            if (echo && s.echoTail > 0) {
+            if (noisy && s.ended && s.clickedStart && !s.clickedEnd) {
+                s.clickedEnd = true;
+                s.fx.click(); // 終わりの「プチッ」
+                pcm = SILENCE;
+            } else if (echo && s.echoTail > 0) {
                 s.echoTail--;
                 pcm = SILENCE; // 声が途切れても、エコーの残りだけ鳴らす
             } else {
@@ -147,15 +155,21 @@ public final class VoiceMixer {
                 return false;
             }
         } else {
+            voice = true;
             s.underrun = 0;
             if (echo) {
                 s.echoTail = ECHO_TAIL_FRAMES;
             }
+            if (noisy && !s.clickedStart) {
+                s.clickedStart = true;
+                s.fx.click(); // 始まりの「プチッ」
+            }
         }
+        double noise = voice && noisy ? ClientConfig.noiseVolume / 100.0D : 0.0D;
         float g0 = s.gain, g1 = s.targetGain;
         float p0 = s.pan, p1 = s.targetPan;
         for (int i = 0; i < N; i++) {
-            double y = s.fx.process(pcm[i] / 32768.0D);
+            double y = s.fx.process(pcm[i] / 32768.0D, noise);
             float f = i / (float) N;
             float g = g0 + (g1 - g0) * f;
             float p = p0 + (p1 - p0) * f;
