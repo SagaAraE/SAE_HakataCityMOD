@@ -6,6 +6,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.item.ItemConductorMic;
 import hakatacity.broadcast.item.ItemStationMic;
+import hakatacity.broadcast.remote.RemoteBroadcastServer;
 import hakatacity.broadcast.station.StationRegistry;
 import hakatacity.broadcast.train.TrainCompat;
 import hakatacity.core.BroadcastPermission;
@@ -56,6 +57,10 @@ public class VoiceServer {
     private static final double TRAIN_SEARCH_MARGIN = 3.0D;
     /** 駅放送で、範囲より少し外の人にも送っておく余裕（ブロック。動いた直後に途切れないように） */
     private static final double STATION_SEND_MARGIN = 2.0D;
+    /** 車外放送が届く距離（車両の側面から、ブロック） */
+    public static final double OUTSIDE_RANGE = 16.0D;
+    /** 車外放送で、車掌が車両の中心線からこれ以上離れていないと放送できない（ブロック） */
+    private static final double OUTSIDE_MIN_SIDE = 0.3D;
     /** 1人に送るスピーカーの数の上限 */
     private static final int MAX_SPEAKERS_PER_LISTENER = 64;
 
@@ -81,6 +86,8 @@ public class VoiceServer {
         String channel = "";
         List<Entity> cars = new ArrayList<Entity>();
         float[] halfLengths = new float[0];
+        /** 車外放送で放送する側の向き（水平の単位ベクトル） */
+        float sideX, sideZ;
         final List<byte[]> pending = new ArrayList<byte[]>();
         int pendingSeq = -1;
         int lastFrameTick;
@@ -165,6 +172,7 @@ public class VoiceServer {
         for (Session s : ended) {
             finish(s);
         }
+        RemoteBroadcastServer.tick();
     }
 
     private static void handle(Event e) {
@@ -224,7 +232,7 @@ public class VoiceServer {
             return "sae_hakatacity.msg.noPermission";
         }
         ItemStack held = p.getHeldItem();
-        if (s.type == BroadcastType.TRAIN) {
+        if (BroadcastType.isConductor(s.type)) {
             if (held == null || !(held.getItem() instanceof ItemConductorMic)) {
                 return "sae_hakatacity.msg.holdConductorMic";
             }
@@ -234,6 +242,18 @@ public class VoiceServer {
             Entity car = TrainCompat.findConductorCar(p, ServerConfig.conductorZone);
             if (car == null) {
                 return "sae_hakatacity.msg.notCrewPosition";
+            }
+            if (s.type == BroadcastType.TRAIN_OUTSIDE) {
+                // 車掌が車両の中心線より左右どちらにいるかで、放送する側を決める（中心付近なら放送できない）
+                double[] axis = TrainCompat.getAxis(car);
+                double px = axis[1], pz = -axis[0];
+                double side = (p.posX - car.posX) * px + (p.posZ - car.posZ) * pz;
+                if (Math.abs(side) < OUTSIDE_MIN_SIDE) {
+                    return "sae_hakatacity.msg.outsideCenter";
+                }
+                double sign = side > 0.0D ? 1.0D : -1.0D;
+                s.sideX = (float) (px * sign);
+                s.sideZ = (float) (pz * sign);
             }
             s.cars = TrainCompat.getFormationCars(car);
             s.halfLengths = new float[s.cars.size()];
@@ -263,19 +283,13 @@ public class VoiceServer {
 
     /** 放送の終わりを、これまでの相手に知らせる。 */
     private static void finish(Session s) {
-        MsgVoiceEndOut msg = new MsgVoiceEndOut(s.player.getEntityId());
-        for (EntityPlayerMP l : s.listeners) {
-            if (l.playerNetServerHandler != null && !l.isDead) {
-                HakataNetwork.CHANNEL.sendTo(msg, l);
-            }
-        }
-        s.listeners.clear();
+        sendEnd(s.player.getEntityId(), s.listeners);
     }
 
     // ---------------------------------------------------------------- 聞かせる相手を決めて送る
 
     private static void relay(Session s) {
-        if (s.type == BroadcastType.TRAIN) {
+        if (BroadcastType.isConductor(s.type)) {
             relayTrain(s);
         } else {
             relayStation(s);
@@ -302,8 +316,11 @@ public class VoiceServer {
             m.carIds[i] = s.cars.get(i).getEntityId();
         }
         m.halfLengths = s.halfLengths;
+        m.sideX = s.sideX;
+        m.sideZ = s.sideZ;
 
-        double reach = ServerConfig.trainLeak + TRAIN_SEARCH_MARGIN;
+        double reach = (s.type == BroadcastType.TRAIN_OUTSIDE ? OUTSIDE_RANGE : ServerConfig.trainLeak)
+                + TRAIN_SEARCH_MARGIN;
         for (Object o : s.player.worldObj.playerEntities) {
             EntityPlayerMP l = (EntityPlayerMP) o;
             for (int i = 0; i < s.cars.size(); i++) {
@@ -319,7 +336,25 @@ public class VoiceServer {
     }
 
     private static void relayStation(Session s) {
-        List<StationRegistry.Entry> speakers = StationRegistry.get(s.player.worldObj).byChannel(s.channel);
+        relayToChannel(s.channel, s.player.getEntityId(), s.pendingSeq, new ArrayList<byte[]>(s.pending),
+                s.listeners);
+    }
+
+    /**
+     * そのチャンネルの放送スピーカーの範囲内にいる人へ、駅放送として音声を送る。
+     * 駅マイクの放送と、遠隔放送ブロックの放送の両方で使う。
+     */
+    public static void relayToChannel(String channel, int speakerId, int firstSeq, List<byte[]> frames,
+                                      Set<EntityPlayerMP> listeners) {
+        MinecraftServer server = MinecraftServer.getServer();
+        if (server == null || frames.isEmpty()) {
+            return;
+        }
+        WorldServer overworld = server.worldServerForDimension(0);
+        if (overworld == null) {
+            return;
+        }
+        List<StationRegistry.Entry> speakers = StationRegistry.get(overworld).byChannel(channel);
         if (speakers.isEmpty()) {
             return;
         }
@@ -333,7 +368,6 @@ public class VoiceServer {
             }
             list.add(sp);
         }
-        MinecraftServer server = MinecraftServer.getServer();
         for (Map.Entry<Integer, List<StationRegistry.Entry>> d : byDim.entrySet()) {
             WorldServer world = server.worldServerForDimension(d.getKey());
             if (world == null) {
@@ -353,7 +387,11 @@ public class VoiceServer {
                 if (near.isEmpty()) {
                     continue;
                 }
-                MsgVoiceOut m = baseMessage(s);
+                MsgVoiceOut m = new MsgVoiceOut();
+                m.speakerId = speakerId;
+                m.type = BroadcastType.STATION;
+                m.firstSeq = firstSeq;
+                m.frames = frames;
                 m.edgeGain = (float) ServerConfig.stationEdgeGain;
                 int n = near.size();
                 m.spX = new int[n];
@@ -374,9 +412,30 @@ public class VoiceServer {
                     m.spEcho[i] = sp.echo;
                 }
                 HakataNetwork.CHANNEL.sendTo(m, l);
-                s.listeners.add(l);
+                listeners.add(l);
             }
         }
+    }
+
+    /** 放送の終わりを、これまでの相手に知らせる（遠隔放送ブロックからも使う）。 */
+    public static void sendEnd(int speakerId, Set<EntityPlayerMP> listeners) {
+        MsgVoiceEndOut msg = new MsgVoiceEndOut(speakerId);
+        for (EntityPlayerMP l : listeners) {
+            if (l.playerNetServerHandler != null && !l.isDead) {
+                HakataNetwork.CHANNEL.sendTo(msg, l);
+            }
+        }
+        listeners.clear();
+    }
+
+    /** そのチャンネルで、今だれかが駅マイクで放送しているか（遠隔放送の音量を下げるため）。 */
+    public static boolean isChannelLive(String channel) {
+        for (Session s : SESSIONS.values()) {
+            if (s.type == BroadcastType.STATION && channel.equals(s.channel)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** その点が、スピーカーの範囲（ブロック中心を中心とした直方体）を margin だけ広げた中にあるか。 */
@@ -397,6 +456,7 @@ public class VoiceServer {
         for (Session other : SESSIONS.values()) {
             other.listeners.remove(event.player);
         }
+        RemoteBroadcastServer.removeListener(event.player);
     }
 
     @SubscribeEvent
@@ -411,6 +471,7 @@ public class VoiceServer {
     public static void reset() {
         SESSIONS.clear();
         EVENTS.clear();
+        RemoteBroadcastServer.reset();
         ServerTasks.clear();
     }
 }

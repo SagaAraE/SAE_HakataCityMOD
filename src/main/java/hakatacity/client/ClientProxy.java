@@ -31,6 +31,7 @@ public class ClientProxy extends CommonProxy {
         ClientEvents events = new ClientEvents();
         FMLCommonHandler.instance().bus().register(events); // ClientTickEvent / 切断
         MinecraftForge.EVENT_BUS.register(events);          // 画面表示・範囲の枠線・ワールドを閉じたとき
+        MinecraftForge.EVENT_BUS.register(new hakatacity.client.audio.EnvSound.Listener()); // 鳴り始めた音
     }
 
     @Override
@@ -41,6 +42,12 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void openChannelGui() {
         Minecraft.getMinecraft().displayGuiScreen(new GuiChannelSelect());
+    }
+
+    @Override
+    public void openRemoteGui(final hakatacity.network.MsgOpenRemoteGui msg) {
+        // 通信スレッドから呼ばれるので、次のクライアントtick（メインスレッド）で開く
+        ClientEvents.pendingRemoteGui = msg;
     }
 
     @Override

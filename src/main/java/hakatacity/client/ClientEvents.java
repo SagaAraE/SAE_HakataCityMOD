@@ -8,6 +8,7 @@ import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.item.ItemStationMic;
 import hakatacity.broadcast.station.TileEntityStationSpeaker;
 import hakatacity.client.audio.ClientVoice;
+import hakatacity.client.audio.EnvSound;
 import hakatacity.client.audio.VoiceSender;
 import hakatacity.client.gui.GuiBroadcastSettings;
 import hakatacity.client.gui.GuiSpeakerSettings;
@@ -44,6 +45,9 @@ public class ClientEvents {
     /** 範囲の枠線を表示する距離（ブロック） */
     private static final double RANGE_VIEW_DISTANCE = 96.0D;
 
+    /** 次のtickで開く遠隔放送ブロックの設定画面（通信スレッドから渡される） */
+    public static volatile hakatacity.network.MsgOpenRemoteGui pendingRemoteGui;
+
     public static void registerKeys() {
         ClientRegistry.registerKeyBinding(TALK);
         ClientRegistry.registerKeyBinding(SETTINGS);
@@ -55,6 +59,11 @@ public class ClientEvents {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
+        hakatacity.network.MsgOpenRemoteGui remote = pendingRemoteGui;
+        if (remote != null) {
+            pendingRemoteGui = null;
+            mc.displayGuiScreen(new hakatacity.client.gui.GuiRemoteBroadcaster(remote));
+        }
         while (SETTINGS.isPressed()) {
             if (mc.currentScreen == null && mc.thePlayer != null) {
                 mc.displayGuiScreen(new GuiBroadcastSettings());
@@ -63,6 +72,7 @@ public class ClientEvents {
         boolean keyDown = TALK.getIsKeyPressed();
         VoiceSender.tick(keyDown);
         ClientVoice.tick();
+        EnvSound.tick();
     }
 
     @SubscribeEvent
@@ -87,8 +97,9 @@ public class ClientEvents {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        String key = VoiceSender.type == BroadcastType.TRAIN
-                ? "sae_hakatacity.hud.trainOnAir" : "sae_hakatacity.hud.stationOnAir";
+        String key = VoiceSender.type == BroadcastType.TRAIN ? "sae_hakatacity.hud.trainOnAir"
+                : VoiceSender.type == BroadcastType.TRAIN_OUTSIDE ? "sae_hakatacity.hud.outsideOnAir"
+                : "sae_hakatacity.hud.stationOnAir";
         String text = StatCollector.translateToLocal(key);
         if (VoiceSender.type == BroadcastType.STATION && mc.thePlayer != null) {
             String ch = ItemStationMic.getChannel(mc.thePlayer.getHeldItem());

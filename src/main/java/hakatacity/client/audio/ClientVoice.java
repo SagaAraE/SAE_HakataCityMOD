@@ -3,6 +3,7 @@ package hakatacity.client.audio;
 import hakatacity.broadcast.BroadcastType;
 import hakatacity.broadcast.audio.AdpcmCodec;
 import hakatacity.broadcast.item.ItemStationMic;
+import hakatacity.broadcast.server.VoiceServer;
 import hakatacity.broadcast.station.EchoMode;
 import hakatacity.broadcast.train.TrainCompat;
 import hakatacity.client.ClientConfig;
@@ -56,10 +57,17 @@ public final class ClientVoice {
         }
         s.type = m.type;
         s.profile = m.type;
-        if (m.type == BroadcastType.TRAIN) {
+        if (BroadcastType.isConductor(m.type)) {
             s.carIds = m.carIds;
             s.halfLengths = m.halfLengths;
             s.leak = m.leak;
+            if (m.type == BroadcastType.TRAIN_OUTSIDE) {
+                // 車外放送は駅放送と同じ音質・地下用のエコー
+                s.sideX = m.sideX;
+                s.sideZ = m.sideZ;
+                s.profile = BroadcastType.STATION;
+                s.echoMode = EchoMode.UNDERGROUND;
+            }
         } else {
             int[][] sp = new int[m.spX.length][];
             for (int i = 0; i < sp.length; i++) {
@@ -171,6 +179,9 @@ public final class ClientVoice {
             if (s.type == BroadcastType.TRAIN) {
                 s.targetGain = trainGain(world, s, x, y, z) * (ClientConfig.trainVolume / 100F) * master;
                 s.targetPan = 0F;
+            } else if (s.type == BroadcastType.TRAIN_OUTSIDE) {
+                s.targetGain = outsideGain(world, s, x, y, z) * (ClientConfig.trainVolume / 100F) * master;
+                s.targetPan = 0F;
             } else {
                 float[] gp = stationGain(s, x, y, z, player.rotationYaw);
                 s.targetGain = gp[0] * (ClientConfig.stationVolume / 100F) * master;
@@ -206,6 +217,48 @@ public final class ClientVoice {
                 if (best >= 1F) {
                     break;
                 }
+            }
+        }
+        return best;
+    }
+
+    /** 車外放送が車内に漏れる大きさ、側面から届く端での大きさ */
+    private static final float OUTSIDE_INSIDE_LEAK = 0.15F;
+    private static final double OUTSIDE_EDGE_GAIN = 0.15D;
+
+    /**
+     * 車外放送の音量。放送する側の側面から外へ16ブロックまで（前後は編成全体）。
+     * 側面のそばが一番大きく、16ブロック先でかすか。車内には少しだけ漏れる。
+     */
+    private static float outsideGain(World world, VoiceStream s, double x, double y, double z) {
+        int[] ids = s.carIds;
+        float[] halves = s.halfLengths;
+        double range = VoiceServer.OUTSIDE_RANGE;
+        float best = 0F;
+        for (int i = 0; i < ids.length && i < halves.length; i++) {
+            Entity car = world.getEntityByID(ids[i]);
+            if (car == null) {
+                continue;
+            }
+            if (TrainCompat.distanceOutsideCar(car, halves[i], x, y, z) <= 0.0D) {
+                best = Math.max(best, OUTSIDE_INSIDE_LEAK);
+                continue;
+            }
+            double[] axis = TrainCompat.getAxis(car);
+            double px = axis[1], pz = -axis[0];
+            double sign = px * s.sideX + pz * s.sideZ >= 0.0D ? 1.0D : -1.0D; // この車両で放送する側
+            double dx = x - car.posX, dz = z - car.posZ;
+            double along = dx * axis[0] + dz * axis[1];
+            double side = (dx * px + dz * pz) * sign;
+            if (Math.abs(along) > halves[i] + 1.0D || side < TrainCompat.HALF_WIDTH - 0.5D
+                    || side > TrainCompat.HALF_WIDTH + range
+                    || y < car.posY - 3.0D || y > car.posY + 8.0D) {
+                continue;
+            }
+            double out = Math.max(0.0D, side - TrainCompat.HALF_WIDTH);
+            float g = (float) Math.pow(OUTSIDE_EDGE_GAIN, out / range);
+            if (g > best) {
+                best = g;
             }
         }
         return best;

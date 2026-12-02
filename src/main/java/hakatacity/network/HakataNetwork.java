@@ -27,5 +27,7 @@ public final class HakataNetwork {
         CHANNEL.registerMessage(MsgVoiceEndOut.Handler.class, MsgVoiceEndOut.class, 8, Side.CLIENT);
         CHANNEL.registerMessage(MsgVoiceDenied.Handler.class, MsgVoiceDenied.class, 9, Side.CLIENT);
         CHANNEL.registerMessage(MsgChannelList.Handler.class, MsgChannelList.class, 10, Side.CLIENT);
+        CHANNEL.registerMessage(MsgOpenRemoteGui.Handler.class, MsgOpenRemoteGui.class, 11, Side.CLIENT);
+        CHANNEL.registerMessage(MsgRemoteSettings.Handler.class, MsgRemoteSettings.class, 12, Side.SERVER);
     }
 }

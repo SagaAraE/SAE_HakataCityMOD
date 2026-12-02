@@ -15,6 +15,7 @@ import java.util.List;
  *  ・マイク（入力デバイス）の選択 … ＜ ＞ で切り替え。先頭は「既定のデバイス」
  *  ・入力レベルメーター（画面を開いている間はマイクを開いて表示する）
  *  ・送信音量（0〜1000%）、車内放送の受信音量、駅放送の受信音量（0〜500%）
+ *  ・環境音の量（0〜100%）… 車掌マイク・マイクテストに混ぜるゲーム内の音。0%で処理を止める
  *  ・マイクテスト … オンの間、自分の声を実際の放送と同じ音質で自分に聞かせる（送信音量も反映）
  * 閉じると設定ファイルに保存する。
  */
@@ -27,6 +28,7 @@ public class GuiBroadcastSettings extends GuiScreen {
     private static final int ID_STATION = 4;
     private static final int ID_DONE = 5;
     private static final int ID_TEST = 6;
+    private static final int ID_ENV = 7;
 
     private final List<String> devices = new ArrayList<String>();
     /** -1 = 既定のデバイス */
@@ -35,6 +37,7 @@ public class GuiBroadcastSettings extends GuiScreen {
     private GuiPercentSlider sendSlider;
     private GuiPercentSlider trainSlider;
     private GuiPercentSlider stationSlider;
+    private GuiPercentSlider envSlider;
 
     private int meterY;
     private GuiButton testButton;
@@ -46,7 +49,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         deviceIndex = devices.indexOf(ClientConfig.device);
 
         int cx = width / 2;
-        int y = height / 2 - 80;
+        int y = height / 2 - 95;
         buttonList.clear();
         buttonList.add(new GuiButton(ID_PREV, cx - 150, y + 20, 20, 20, "<"));
         buttonList.add(new GuiButton(ID_NEXT, cx + 130, y + 20, 20, 20, ">"));
@@ -63,10 +66,13 @@ public class GuiBroadcastSettings extends GuiScreen {
         buttonList.add(sendSlider);
         buttonList.add(trainSlider);
         buttonList.add(stationSlider);
-        testButton = new GuiButton(ID_TEST, cx - 150, y + 152, 148, 20, "");
+        envSlider = new GuiPercentSlider(ID_ENV, cx - 150, y + 144, 300,
+                StatCollector.translateToLocal("sae_hakatacity.gui.envVolume"), 0, 100, 5, ClientConfig.envVolume);
+        buttonList.add(envSlider);
+        testButton = new GuiButton(ID_TEST, cx - 150, y + 176, 148, 20, "");
         updateTestLabel();
         buttonList.add(testButton);
-        buttonList.add(new GuiButton(ID_DONE, cx + 2, y + 152, 148, 20,
+        buttonList.add(new GuiButton(ID_DONE, cx + 2, y + 176, 148, 20,
                 StatCollector.translateToLocal("gui.done")));
         MicCapture.setMeter(true);
     }
@@ -107,6 +113,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         ClientConfig.sendVolume = sendSlider.getValue();
         ClientConfig.trainVolume = trainSlider.getValue();
         ClientConfig.stationVolume = stationSlider.getValue();
+        ClientConfig.envVolume = envSlider.getValue();
     }
 
     @Override
@@ -114,7 +121,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         applySliders();
         drawDefaultBackground();
         int cx = width / 2;
-        int y = height / 2 - 80;
+        int y = height / 2 - 95;
         drawCenteredString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.settingsTitle"),
                 cx, y, 0xFFFFFF);
 
@@ -137,7 +144,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         }
         if (MicCapture.isTesting()) {
             drawCenteredString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.testHint"),
-                    cx, y + 176, 0xE0C040);
+                    cx, y + 200, 0xE0C040);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
     }

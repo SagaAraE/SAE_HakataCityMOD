@@ -64,3 +64,17 @@ sae_hakatacity.msg.modeIsOp=放送できる人: OPのみ
 sae_hakatacity.msg.modeIsAll=放送できる人: 全員
 sae_hakatacity.msg.modeSetOp=§e[放送] OPのみ放送できるように切り替えました
 sae_hakatacity.msg.modeSetAll=§e[放送] 全員が放送できるように切り替えました
+
+tile.sae_hakatacity.remote_broadcaster.name=遠隔放送装置
+sae_hakatacity.tooltip.modeInside=§bモード: 車内放送（右クリックで切替）
+sae_hakatacity.tooltip.modeOutside=§6モード: 車外放送（右クリックで切替）
+sae_hakatacity.msg.modeInside=§b車掌マイク: 車内放送モード
+sae_hakatacity.msg.modeOutside=§6車掌マイク: 車外放送モード
+sae_hakatacity.msg.outsideCenter=§c車外放送は、車両の左右どちらかの側に寄ってください（放送する側を決めるため）
+sae_hakatacity.hud.outsideOnAir=● 車外放送中
+sae_hakatacity.gui.envVolume=環境音の量
+sae_hakatacity.gui.remoteTitle=遠隔放送装置の設定
+sae_hakatacity.gui.remoteHint=レッドストーン信号を受けると、このチャンネルへ流します
+sae_hakatacity.gui.sound=音声: %s
+sae_hakatacity.gui.chime=チャイム（内蔵）
+sae_hakatacity.msg.remoteSaved=§a遠隔放送装置を設定しました（チャンネル: %s）

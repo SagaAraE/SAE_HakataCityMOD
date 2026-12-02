@@ -3,6 +3,8 @@ package hakatacity.core;
 import cpw.mods.fml.common.registry.GameRegistry;
 import hakatacity.broadcast.item.ItemConductorMic;
 import hakatacity.broadcast.item.ItemStationMic;
+import hakatacity.broadcast.remote.BlockRemoteBroadcaster;
+import hakatacity.broadcast.remote.TileEntityRemoteBroadcaster;
 import hakatacity.broadcast.station.BlockStationSpeaker;
 import hakatacity.broadcast.station.ItemBlockStationSpeaker;
 import hakatacity.broadcast.station.TileEntityStationSpeaker;
@@ -17,6 +19,7 @@ public final class ModContent {
     public static Item conductorMic;
     public static Item stationMic;
     public static Block stationSpeaker;
+    public static Block remoteBroadcaster;
 
     private ModContent() {
     }
@@ -38,5 +41,9 @@ public final class ModContent {
         stationSpeaker = new BlockStationSpeaker();
         GameRegistry.registerBlock(stationSpeaker, ItemBlockStationSpeaker.class, "station_speaker");
         GameRegistry.registerTileEntity(TileEntityStationSpeaker.class, "sae_hakatacity:station_speaker");
+
+        remoteBroadcaster = new BlockRemoteBroadcaster();
+        GameRegistry.registerBlock(remoteBroadcaster, "remote_broadcaster");
+        GameRegistry.registerTileEntity(TileEntityRemoteBroadcaster.class, "sae_hakatacity:remote_broadcaster");
     }
 }

@@ -32,11 +32,14 @@ public final class ServerConfig {
     public static volatile int stationMaxWidth = 128;
 
     private static Configuration config;
+    /** 設定フォルダ（遠隔放送の音声を置く config/sae_hakatacity/sounds/ の親） */
+    public static File configDir;
 
     private ServerConfig() {
     }
 
     public static void init(File configDir) {
+        ServerConfig.configDir = configDir;
         config = new Configuration(new File(configDir, "sae_hakatacity-server.cfg"));
         config.load();
         opOnly = config.get(CAT_PERMISSION, KEY_OP_ONLY, true,

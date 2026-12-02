@@ -26,6 +26,7 @@ public final class VoiceStream {
     public volatile int[] carIds = new int[0];
     public volatile float[] halfLengths = new float[0];
     public volatile float leak;
+    public volatile float sideX, sideZ;
     public volatile int[][] speakers = new int[0][]; // {x, y, z, wx, wy, wz}
     public volatile float edgeGain;
 

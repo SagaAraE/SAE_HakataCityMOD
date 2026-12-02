@@ -88,7 +88,7 @@ public final class VoiceSender {
         byte want = 0;
         ItemStack held = mc.thePlayer.getHeldItem();
         if (held != null && held.getItem() instanceof ItemConductorMic) {
-            want = BroadcastType.TRAIN;
+            want = ItemConductorMic.isOutside(held) ? BroadcastType.TRAIN_OUTSIDE : BroadcastType.TRAIN;
         } else if (held != null && held.getItem() instanceof ItemStationMic) {
             want = BroadcastType.STATION;
         }
@@ -113,6 +113,7 @@ public final class VoiceSender {
         OUT.clear();
         resetEncoder = true;
         type = t;
+        MicCapture.envOnTransmit = BroadcastType.isConductor(t);
         HakataNetwork.CHANNEL.sendToServer(new MsgVoiceStart(t));
         transmitting = true;
         MicCapture.setTransmit(true);

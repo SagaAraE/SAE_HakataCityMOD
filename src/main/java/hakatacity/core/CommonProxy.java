@@ -43,6 +43,10 @@ public class CommonProxy {
     public void openChannelGui() {
     }
 
+    /** 遠隔放送ブロックの設定画面を開く。 */
+    public void openRemoteGui(hakatacity.network.MsgOpenRemoteGui msg) {
+    }
+
     /** 放送スピーカーの設定画面を開く。 */
     public void openSpeakerGui(int x, int y, int z) {
     }

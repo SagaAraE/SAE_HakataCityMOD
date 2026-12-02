@@ -28,6 +28,8 @@ public class MsgVoiceOut implements IMessage {
     public int[] carIds = new int[0];
     public float[] halfLengths = new float[0];
     public float leak;
+    /** 車外放送で放送する側の向き */
+    public float sideX, sideZ;
 
     // 駅放送
     public int[] spX = new int[0], spY = new int[0], spZ = new int[0];
@@ -48,8 +50,12 @@ public class MsgVoiceOut implements IMessage {
         if (frames.size() != n) {
             return;
         }
-        if (type == BroadcastType.TRAIN) {
+        if (BroadcastType.isConductor(type)) {
             leak = buf.readFloat();
+            if (type == BroadcastType.TRAIN_OUTSIDE) {
+                sideX = buf.readFloat();
+                sideZ = buf.readFloat();
+            }
             int c = Math.min(buf.readUnsignedShort(), MAX_PARTS);
             carIds = new int[c];
             halfLengths = new float[c];
@@ -85,8 +91,12 @@ public class MsgVoiceOut implements IMessage {
         buf.writeByte(type);
         buf.writeInt(firstSeq);
         MsgVoiceFrames.writeFrames(buf, frames);
-        if (type == BroadcastType.TRAIN) {
+        if (BroadcastType.isConductor(type)) {
             buf.writeFloat(leak);
+            if (type == BroadcastType.TRAIN_OUTSIDE) {
+                buf.writeFloat(sideX);
+                buf.writeFloat(sideZ);
+            }
             int c = Math.min(carIds.length, MAX_PARTS);
             buf.writeShort(c);
             for (int i = 0; i < c; i++) {

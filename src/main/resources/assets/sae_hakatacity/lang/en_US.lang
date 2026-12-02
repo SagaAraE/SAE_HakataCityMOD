@@ -64,3 +64,17 @@ sae_hakatacity.msg.modeIsOp=Broadcasting: operators only
 sae_hakatacity.msg.modeIsAll=Broadcasting: everyone
 sae_hakatacity.msg.modeSetOp=§e[PA] Broadcasting set to operators only
 sae_hakatacity.msg.modeSetAll=§e[PA] Broadcasting set to everyone
+
+tile.sae_hakatacity.remote_broadcaster.name=Remote PA Broadcaster
+sae_hakatacity.tooltip.modeInside=§bMode: inside the train (right-click to switch)
+sae_hakatacity.tooltip.modeOutside=§6Mode: outside the train (right-click to switch)
+sae_hakatacity.msg.modeInside=§bConductor microphone: inside mode
+sae_hakatacity.msg.modeOutside=§6Conductor microphone: outside mode
+sae_hakatacity.msg.outsideCenter=§cFor outside announcements, stand on the left or right side of the car
+sae_hakatacity.hud.outsideOnAir=● On air (outside)
+sae_hakatacity.gui.envVolume=Ambient sound
+sae_hakatacity.gui.remoteTitle=Remote Broadcaster Settings
+sae_hakatacity.gui.remoteHint=Plays to this channel when it receives a redstone signal
+sae_hakatacity.gui.sound=Sound: %s
+sae_hakatacity.gui.chime=Chime (built-in)
+sae_hakatacity.msg.remoteSaved=§aRemote broadcaster saved (channel: %s)
