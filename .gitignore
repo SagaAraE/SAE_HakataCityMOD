@@ -107,3 +107,4 @@ layout.json
 libs/
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
+__pycache__/
