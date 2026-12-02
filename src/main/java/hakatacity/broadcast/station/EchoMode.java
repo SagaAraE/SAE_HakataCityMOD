@@ -5,23 +5,26 @@ package hakatacity.broadcast.station;
  *  地下用：エコー 0.13秒遅れ・大きさ0.45・繰り返し0.5 ＋ 残響 大きさ0.3・約1.2秒（地下駅の構内に響く音）
  *  地上用：エコー 0.09秒遅れ・大きさ0.15・繰り返し0.3 ＋ 残響 大きさ0.1・約0.5秒（屋外で軽く響く音）
  *  屋内用：エコーなし
+ *  車外用：地下用の半分程度（車掌マイクの車外放送専用。スピーカーの設定では選べない）
  */
 public final class EchoMode {
 
     public static final byte UNDERGROUND = 0;
     public static final byte ABOVE_GROUND = 1;
     public static final byte INDOOR = 2;
+    /** 車外放送専用（COUNT に含めない＝スピーカーの設定画面の切り替えには出ない） */
+    public static final byte OUTSIDE = 3;
     public static final byte DEFAULT = UNDERGROUND;
     public static final int COUNT = 3;
 
     private static final String[] KEYS = {
             "sae_hakatacity.echo.underground", "sae_hakatacity.echo.aboveGround", "sae_hakatacity.echo.indoor"};
-    private static final double[] DELAY_SEC = {0.13D, 0.09D, 0.09D};
-    private static final double[] WET = {0.45D, 0.15D, 0.0D};
-    private static final double[] FEEDBACK = {0.5D, 0.3D, 0.0D};
+    private static final double[] DELAY_SEC = {0.13D, 0.09D, 0.09D, 0.13D};
+    private static final double[] WET = {0.45D, 0.15D, 0.0D, 0.22D};
+    private static final double[] FEEDBACK = {0.5D, 0.3D, 0.0D, 0.35D};
     /** 残響（短い反射をたくさん重ねた「ワーン」と広がる響き）の大きさと、消えるまでの時間（秒） */
-    private static final double[] REVERB_WET = {0.3D, 0.1D, 0.0D};
-    private static final double[] REVERB_TIME = {1.2D, 0.5D, 0.0D};
+    private static final double[] REVERB_WET = {0.3D, 0.1D, 0.0D, 0.15D};
+    private static final double[] REVERB_TIME = {1.2D, 0.5D, 0.0D, 0.8D};
 
     private EchoMode() {
     }
@@ -34,28 +37,33 @@ public final class EchoMode {
         return (byte) ((clean(mode) + 1) % COUNT);
     }
 
+    /** 音の計算用（車外用も含めて読む） */
+    private static int idx(byte mode) {
+        return mode == OUTSIDE ? OUTSIDE : clean(mode);
+    }
+
     /** 表示名の翻訳キー */
     public static String key(byte mode) {
         return KEYS[clean(mode)];
     }
 
     public static double delaySec(byte mode) {
-        return DELAY_SEC[clean(mode)];
+        return DELAY_SEC[idx(mode)];
     }
 
     public static double wet(byte mode) {
-        return WET[clean(mode)];
+        return WET[idx(mode)];
     }
 
     public static double feedback(byte mode) {
-        return FEEDBACK[clean(mode)];
+        return FEEDBACK[idx(mode)];
     }
 
     public static double reverbWet(byte mode) {
-        return REVERB_WET[clean(mode)];
+        return REVERB_WET[idx(mode)];
     }
 
     public static double reverbTime(byte mode) {
-        return REVERB_TIME[clean(mode)];
+        return REVERB_TIME[idx(mode)];
     }
 }

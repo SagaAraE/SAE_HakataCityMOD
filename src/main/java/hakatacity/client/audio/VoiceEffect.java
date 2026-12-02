@@ -12,6 +12,8 @@ import hakatacity.broadcast.station.EchoMode;
  *
  *  ・車内放送：歪みをやや強めにした、車内スピーカーらしい音
  *  ・駅放送  ：歪みは控えめ、エコー＋残響（地下用・地上用・屋内用はスピーカーごとの設定）
+ *  ・車外放送：500Hz〜3.5kHz、強い歪み＋頭打ち（いつも割れた、小さなラッパ型スピーカーの音）、
+ *              エコーは地下用の半分程度
  * 強さはいまは固定。
  */
 final class VoiceEffect {
@@ -35,6 +37,8 @@ final class VoiceEffect {
     private final Biquad hp1, hp2, lp1, lp2, presence;
     private final double drive;
     private final double driveNorm;
+    /** 頭打ちさせる大きさ（1 なら頭打ちなし） */
+    private final double clip;
     private final float[] echoBuf;
     private int echoPos;
     private byte echoMode = -1;
@@ -57,17 +61,20 @@ final class VoiceEffect {
 
     VoiceEffect(byte profile) {
         this.profile = profile;
-        boolean station = profile == BroadcastType.STATION;
-        double low = 300.0D;
-        double high = 4000.0D;
+        boolean outside = profile == BroadcastType.TRAIN_OUTSIDE;
+        boolean station = profile == BroadcastType.STATION || outside;
+        double low = outside ? 500.0D : 300.0D;
+        double high = outside ? 3500.0D : 4000.0D;
         // 2段重ねにして、境目より外の音を急に落とす（約24dB/オクターブ）
         hp1 = Biquad.highPass(low, 0.707D);
         hp2 = Biquad.highPass(low, 0.707D);
         lp1 = Biquad.lowPass(high, 0.707D);
         lp2 = Biquad.lowPass(high, 0.707D);
-        presence = station ? Biquad.peak(2500.0D, 1.0D, 3.0D) : Biquad.peak(2200.0D, 1.0D, 5.0D);
-        drive = station ? 1.4D : 2.0D;
+        presence = outside ? Biquad.peak(2500.0D, 1.0D, 5.0D)
+                : station ? Biquad.peak(2500.0D, 1.0D, 3.0D) : Biquad.peak(2200.0D, 1.0D, 5.0D);
+        drive = outside ? 3.5D : station ? 1.4D : 2.0D;
         driveNorm = Math.tanh(drive);
+        clip = outside ? 0.6D : 1.0D;
         echoBuf = station ? new float[ECHO_BUF] : null;
         combBuf = new float[COMB_LEN.length][];
         combPos = new int[COMB_LEN.length];
@@ -144,6 +151,10 @@ final class VoiceEffect {
 
         // 軽い歪み（大きいところほど丸める）
         y = Math.tanh(drive * y) / driveNorm;
+        if (clip < 1.0D) {
+            // 頭打ち（音割れ）
+            y = Math.max(-clip, Math.min(clip, y)) / clip * 0.85D;
+        }
 
         if (noise > 0.0D) {
             // 1.8kHz のかすかなピー音

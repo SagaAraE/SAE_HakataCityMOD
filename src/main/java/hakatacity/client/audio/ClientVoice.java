@@ -62,11 +62,11 @@ public final class ClientVoice {
             s.halfLengths = m.halfLengths;
             s.leak = m.leak;
             if (m.type == BroadcastType.TRAIN_OUTSIDE) {
-                // 車外放送は駅放送と同じ音質・地下用のエコー
+                // 車外放送は専用の音質（いつも割れた音）・地下用の半分程度のエコー
                 s.sideX = m.sideX;
                 s.sideZ = m.sideZ;
-                s.profile = BroadcastType.STATION;
-                s.echoMode = EchoMode.UNDERGROUND;
+                s.profile = BroadcastType.TRAIN_OUTSIDE;
+                s.echoMode = EchoMode.OUTSIDE;
             }
         } else {
             int[][] sp = new int[m.spX.length][];
@@ -176,10 +176,19 @@ public final class ClientVoice {
                 continue;
             }
             if (s.type == TEST_TYPE) {
-                // マイクテストは、手に持ったマイクの放送と同じ加工（駅マイクなら駅放送、それ以外は車内放送）
+                // マイクテストは、手に持ったマイクの放送と同じ加工
+                // （駅マイクなら駅放送、車外モードの車掌マイクなら車外放送、それ以外は車内放送）
                 ItemStack held = player != null ? player.getHeldItem() : null;
-                s.profile = held != null && held.getItem() instanceof ItemStationMic
-                        ? BroadcastType.STATION : BroadcastType.TRAIN;
+                if (held != null && held.getItem() instanceof ItemStationMic) {
+                    s.profile = BroadcastType.STATION;
+                    s.echoMode = EchoMode.UNDERGROUND;
+                } else if (held != null && held.getItem() instanceof hakatacity.broadcast.item.ItemConductorMic
+                        && hakatacity.broadcast.item.ItemConductorMic.isOutside(held)) {
+                    s.profile = BroadcastType.TRAIN_OUTSIDE;
+                    s.echoMode = EchoMode.OUTSIDE;
+                } else {
+                    s.profile = BroadcastType.TRAIN;
+                }
                 s.targetGain = master; // マイクテストは受信音量に関係なく100%
                 s.targetPan = 0F;
                 continue;
