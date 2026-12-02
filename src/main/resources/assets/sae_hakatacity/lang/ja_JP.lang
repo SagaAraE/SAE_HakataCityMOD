@@ -93,3 +93,4 @@ sae_hakatacity.gui.patternParts=パターン%d: %d/%d個・%s秒
 sae_hakatacity.gui.searchHint=検索…
 sae_hakatacity.gui.remoteHint2=信号の強さ1〜15でパターンを選びます。強さが変わると新しく流し始めます
 sae_hakatacity.msg.remoteSaved2=§a遠隔放送装置を設定しました
+sae_hakatacity.gui.outsideSendVolume=車外放送の送信音量

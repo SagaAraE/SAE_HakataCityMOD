@@ -93,3 +93,4 @@ sae_hakatacity.gui.patternParts=Pattern %d: %d/%d parts, %ss
 sae_hakatacity.gui.searchHint=Search...
 sae_hakatacity.gui.remoteHint2=Signal strength 1-15 selects the pattern. A change in strength starts a new broadcast
 sae_hakatacity.msg.remoteSaved2=§aRemote broadcaster saved
+sae_hakatacity.gui.outsideSendVolume=Outside Send Volume

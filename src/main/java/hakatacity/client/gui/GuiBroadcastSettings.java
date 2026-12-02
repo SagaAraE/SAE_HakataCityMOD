@@ -29,6 +29,7 @@ public class GuiBroadcastSettings extends GuiScreen {
     private static final int ID_DONE = 5;
     private static final int ID_TEST = 6;
     private static final int ID_ENV = 7;
+    private static final int ID_OUTSIDE = 8;
 
     private final List<String> devices = new ArrayList<String>();
     /** -1 = 既定のデバイス */
@@ -38,6 +39,7 @@ public class GuiBroadcastSettings extends GuiScreen {
     private GuiPercentSlider trainSlider;
     private GuiPercentSlider stationSlider;
     private GuiPercentSlider envSlider;
+    private GuiPercentSlider outsideSlider;
 
     private int meterY;
     private GuiButton testButton;
@@ -49,7 +51,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         deviceIndex = devices.indexOf(ClientConfig.device);
 
         int cx = width / 2;
-        int y = height / 2 - 95;
+        int y = height / 2 - 105;
         buttonList.clear();
         buttonList.add(new GuiButton(ID_PREV, cx - 150, y + 20, 20, 20, "<"));
         buttonList.add(new GuiButton(ID_NEXT, cx + 130, y + 20, 20, 20, ">"));
@@ -57,22 +59,26 @@ public class GuiBroadcastSettings extends GuiScreen {
         sendSlider = new GuiPercentSlider(ID_SEND, cx - 150, y + 72, 300,
                 StatCollector.translateToLocal("sae_hakatacity.gui.sendVolume"),
                 ClientConfig.VOLUME_MIN, ClientConfig.SEND_VOLUME_MAX, 10, ClientConfig.sendVolume);
-        trainSlider = new GuiPercentSlider(ID_TRAIN, cx - 150, y + 96, 300,
+        outsideSlider = new GuiPercentSlider(ID_OUTSIDE, cx - 150, y + 96, 300,
+                StatCollector.translateToLocal("sae_hakatacity.gui.outsideSendVolume"),
+                ClientConfig.VOLUME_MIN, ClientConfig.SEND_VOLUME_MAX, 10, ClientConfig.outsideSendVolume);
+        trainSlider = new GuiPercentSlider(ID_TRAIN, cx - 150, y + 120, 300,
                 StatCollector.translateToLocal("sae_hakatacity.gui.trainVolume"),
                 ClientConfig.VOLUME_MIN, ClientConfig.VOLUME_MAX, 5, ClientConfig.trainVolume);
-        stationSlider = new GuiPercentSlider(ID_STATION, cx - 150, y + 120, 300,
+        stationSlider = new GuiPercentSlider(ID_STATION, cx - 150, y + 144, 300,
                 StatCollector.translateToLocal("sae_hakatacity.gui.stationVolume"),
                 ClientConfig.VOLUME_MIN, ClientConfig.VOLUME_MAX, 5, ClientConfig.stationVolume);
         buttonList.add(sendSlider);
+        buttonList.add(outsideSlider);
         buttonList.add(trainSlider);
         buttonList.add(stationSlider);
-        envSlider = new GuiPercentSlider(ID_ENV, cx - 150, y + 144, 300,
+        envSlider = new GuiPercentSlider(ID_ENV, cx - 150, y + 168, 300,
                 StatCollector.translateToLocal("sae_hakatacity.gui.noiseVolume"), 0, 100, 5, ClientConfig.noiseVolume);
         buttonList.add(envSlider);
-        testButton = new GuiButton(ID_TEST, cx - 150, y + 176, 148, 20, "");
+        testButton = new GuiButton(ID_TEST, cx - 150, y + 200, 148, 20, "");
         updateTestLabel();
         buttonList.add(testButton);
-        buttonList.add(new GuiButton(ID_DONE, cx + 2, y + 176, 148, 20,
+        buttonList.add(new GuiButton(ID_DONE, cx + 2, y + 200, 148, 20,
                 StatCollector.translateToLocal("gui.done")));
         MicCapture.setMeter(true);
     }
@@ -111,6 +117,7 @@ public class GuiBroadcastSettings extends GuiScreen {
 
     private void applySliders() {
         ClientConfig.sendVolume = sendSlider.getValue();
+        ClientConfig.outsideSendVolume = outsideSlider.getValue();
         ClientConfig.trainVolume = trainSlider.getValue();
         ClientConfig.stationVolume = stationSlider.getValue();
         ClientConfig.noiseVolume = envSlider.getValue();
@@ -121,7 +128,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         applySliders();
         drawDefaultBackground();
         int cx = width / 2;
-        int y = height / 2 - 95;
+        int y = height / 2 - 105;
         drawCenteredString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.settingsTitle"),
                 cx, y, 0xFFFFFF);
 
@@ -144,7 +151,7 @@ public class GuiBroadcastSettings extends GuiScreen {
         }
         if (MicCapture.isTesting()) {
             drawCenteredString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.testHint"),
-                    cx, y + 200, 0xE0C040);
+                    cx, y + 224, 0xE0C040);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
     }

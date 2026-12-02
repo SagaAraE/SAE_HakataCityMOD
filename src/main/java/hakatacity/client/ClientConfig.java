@@ -21,6 +21,8 @@ public final class ClientConfig {
     public static volatile String device = "";
     /** 送信音量（%） */
     public static volatile int sendVolume = 100;
+    /** 車外放送の送信音量（%）。車外モードで話すときだけ、送信音量にさらに掛ける */
+    public static volatile int outsideSendVolume = 100;
     /** 車内放送の受信音量（%） */
     public static volatile int trainVolume = 100;
     /** 駅放送の受信音量（%） */
@@ -38,6 +40,8 @@ public final class ClientConfig {
         config.load();
         device = config.get(CAT, "device", "", "マイク（入力デバイス）の名前。空なら既定のデバイス").getString();
         sendVolume = clampSend(config.get(CAT, "sendVolume", 100, "送信音量（%、0〜1000）").getInt(100));
+        outsideSendVolume = clampSend(config.get(CAT, "outsideSendVolume", 100,
+                "車外放送の送信音量（%、0〜1000）。車外モードのときだけ送信音量に掛ける").getInt(100));
         trainVolume = clamp(config.get(CAT, "trainVolume", 100, "車内放送の受信音量（%、0〜500）").getInt(100));
         stationVolume = clamp(config.get(CAT, "stationVolume", 100, "駅放送の受信音量（%、0〜500）").getInt(100));
         noiseVolume = Math.max(0, Math.min(100, config.get(CAT, "noiseVolume", 100,
@@ -53,6 +57,7 @@ public final class ClientConfig {
         }
         config.get(CAT, "device", "").set(device);
         config.get(CAT, "sendVolume", 100).set(sendVolume);
+        config.get(CAT, "outsideSendVolume", 100).set(outsideSendVolume);
         config.get(CAT, "trainVolume", 100).set(trainVolume);
         config.get(CAT, "stationVolume", 100).set(stationVolume);
         config.get(CAT, "noiseVolume", 100).set(noiseVolume);

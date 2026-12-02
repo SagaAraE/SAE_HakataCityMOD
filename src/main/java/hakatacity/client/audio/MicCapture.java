@@ -241,6 +241,9 @@ public final class MicCapture {
                 continue;
             }
             double gain = ClientConfig.sendVolume / 100.0D;
+            if (VoiceSender.transmitting && VoiceSender.type == hakatacity.broadcast.BroadcastType.TRAIN_OUTSIDE) {
+                gain *= ClientConfig.outsideSendVolume / 100.0D;
+            }
             for (int i = 0; i + channels * 2 <= n; i += channels * 2) {
                 double s = (short) ((buf[i] & 0xFF) | (buf[i + 1] << 8));
                 if (channels == 2) {

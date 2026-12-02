@@ -244,23 +244,39 @@ public final class ClientVoice {
     /** 車外放送が車内に漏れる大きさ、側面から届く端での大きさ */
     private static final float OUTSIDE_INSIDE_LEAK = 0.15F;
     private static final double OUTSIDE_EDGE_GAIN = 0.15D;
+    /** 放送している人のまわり（同じ車両の前後この範囲＝乗務員室）で聞こえる大きさ */
+    private static final float OUTSIDE_CREW_LEAK = 0.5F;
+    private static final double OUTSIDE_CREW_RANGE = 3.0D;
+    /** 側面からこの距離までは同じ大きさで聞こえる */
+    private static final double OUTSIDE_FLAT = 5.0D;
 
     /**
      * 車外放送の音量。放送する側の側面から外へ16ブロックまで（前後は編成全体）。
-     * 側面のそばが一番大きく、16ブロック先でかすか。車内には少しだけ漏れる。
+     * 側面から5ブロックまでは同じ大きさで、その先は16ブロック先でかすかになるまで小さくなる。
+     * 車内には少しだけ漏れる（放送している人のまわりの乗務員室は大きめ）。
      */
     private static float outsideGain(World world, VoiceStream s, double x, double y, double z) {
         int[] ids = s.carIds;
         float[] halves = s.halfLengths;
         double range = VoiceServer.OUTSIDE_RANGE;
         float best = 0F;
+        Entity speaker = world.getEntityByID(s.speakerId);
         for (int i = 0; i < ids.length && i < halves.length; i++) {
             Entity car = world.getEntityByID(ids[i]);
             if (car == null) {
                 continue;
             }
             if (TrainCompat.distanceOutsideCar(car, halves[i], x, y, z) <= 0.0D) {
-                best = Math.max(best, OUTSIDE_INSIDE_LEAK);
+                float leak = OUTSIDE_INSIDE_LEAK;
+                if (speaker != null && TrainCompat.distanceOutsideCar(car, halves[i],
+                        speaker.posX, y, speaker.posZ) <= 0.0D) {
+                    double[] ax = TrainCompat.getAxis(car);
+                    double d = (x - speaker.posX) * ax[0] + (z - speaker.posZ) * ax[1];
+                    if (Math.abs(d) <= OUTSIDE_CREW_RANGE) {
+                        leak = OUTSIDE_CREW_LEAK;
+                    }
+                }
+                best = Math.max(best, leak);
                 continue;
             }
             double[] axis = TrainCompat.getAxis(car);
@@ -275,7 +291,8 @@ public final class ClientVoice {
                 continue;
             }
             double out = Math.max(0.0D, side - TrainCompat.HALF_WIDTH);
-            float g = (float) Math.pow(OUTSIDE_EDGE_GAIN, out / range);
+            float g = out <= OUTSIDE_FLAT ? 1F
+                    : (float) Math.pow(OUTSIDE_EDGE_GAIN, (out - OUTSIDE_FLAT) / (range - OUTSIDE_FLAT));
             if (g > best) {
                 best = g;
             }
