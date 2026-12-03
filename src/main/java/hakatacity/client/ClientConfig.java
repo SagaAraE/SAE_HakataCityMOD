@@ -29,6 +29,8 @@ public final class ClientConfig {
     public static volatile int stationVolume = 100;
     /** 放送に足すノイズ（1.8kHzのかすかなピー音・低いこもった環境音）の量（%） */
     public static volatile int noiseVolume = 100;
+    /** 駅放送で、範囲が重なる2番目のスピーカーの音も（距離の差だけ遅らせて）重ねて聞くか */
+    public static volatile boolean mixSpeakers = false;
 
     private static Configuration config;
 
@@ -46,6 +48,8 @@ public final class ClientConfig {
         stationVolume = clamp(config.get(CAT, "stationVolume", 100, "駅放送の受信音量（%、0〜500）").getInt(100));
         noiseVolume = Math.max(0, Math.min(100, config.get(CAT, "noiseVolume", 100,
                 "放送に足すノイズ（1.8kHzのかすかなピー音・低いこもった環境音）の量（%、0〜100）").getInt(100)));
+        mixSpeakers = config.get(CAT, "mixSpeakers", false,
+                "駅放送で、範囲が重なる2番目のスピーカーの音も重ねて聞くか").getBoolean(false);
         if (config.hasChanged()) {
             config.save();
         }
@@ -61,6 +65,7 @@ public final class ClientConfig {
         config.get(CAT, "trainVolume", 100).set(trainVolume);
         config.get(CAT, "stationVolume", 100).set(stationVolume);
         config.get(CAT, "noiseVolume", 100).set(noiseVolume);
+        config.get(CAT, "mixSpeakers", false).set(mixSpeakers);
         config.save();
     }
 

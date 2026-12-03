@@ -317,7 +317,8 @@ public class VoiceServer {
             return;
         }
         MsgVoiceOut m = baseMessage(s);
-        m.leak = (float) ServerConfig.trainLeak;
+        // MC通話では、乗務員室とみなす範囲（ブロック）を送る
+        m.leak = (float) (s.type == BroadcastType.CREW_CALL ? ServerConfig.conductorZone : ServerConfig.trainLeak);
         m.carIds = new int[s.cars.size()];
         for (int i = 0; i < s.cars.size(); i++) {
             m.carIds[i] = s.cars.get(i).getEntityId();
@@ -326,10 +327,14 @@ public class VoiceServer {
         m.sideX = s.sideX;
         m.sideZ = s.sideZ;
 
-        double reach = (s.type == BroadcastType.TRAIN_OUTSIDE ? OUTSIDE_RANGE : ServerConfig.trainLeak)
+        boolean call = s.type == BroadcastType.CREW_CALL;
+        double reach = (s.type == BroadcastType.TRAIN_OUTSIDE ? OUTSIDE_RANGE : call ? 0.0D : ServerConfig.trainLeak)
                 + TRAIN_SEARCH_MARGIN;
         for (Object o : s.player.worldObj.playerEntities) {
             EntityPlayerMP l = (EntityPlayerMP) o;
+            if (call && l == s.player) {
+                continue; // MC通話では、話している本人には返さない
+            }
             for (int i = 0; i < s.cars.size(); i++) {
                 Entity car = s.cars.get(i);
                 double r = s.halfLengths[i] + reach;

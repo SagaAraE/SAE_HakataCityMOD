@@ -67,6 +67,9 @@ public final class ClientVoice {
                 s.sideZ = m.sideZ;
                 s.profile = BroadcastType.TRAIN_OUTSIDE;
                 s.echoMode = EchoMode.OUTSIDE;
+            } else if (m.type == BroadcastType.CREW_CALL) {
+                // MC通話は電話らしい音（エコーなし）
+                s.profile = BroadcastType.CREW_CALL;
             }
         } else {
             int[][] sp = new int[m.spX.length][];
@@ -186,6 +189,9 @@ public final class ClientVoice {
                         && hakatacity.broadcast.item.ItemConductorMic.isOutside(held)) {
                     s.profile = BroadcastType.TRAIN_OUTSIDE;
                     s.echoMode = EchoMode.OUTSIDE;
+                } else if (held != null && held.getItem() instanceof hakatacity.broadcast.item.ItemConductorMic
+                        && hakatacity.broadcast.item.ItemConductorMic.isCall(held)) {
+                    s.profile = BroadcastType.CREW_CALL;
                 } else {
                     s.profile = BroadcastType.TRAIN;
                 }
@@ -210,6 +216,9 @@ public final class ClientVoice {
             } else if (s.type == BroadcastType.TRAIN_OUTSIDE) {
                 s.targetGain = outsideGain(world, s, x, y, z) * (ClientConfig.trainVolume / 100F) * master;
                 s.targetPan = 0F;
+            } else if (s.type == BroadcastType.CREW_CALL) {
+                s.targetGain = callGain(world, player, s, x, y, z) * (ClientConfig.trainVolume / 100F) * master;
+                s.targetPan = 0F;
             } else {
                 float[] gp = stationGain(s, x, y, z, player.rotationYaw);
                 s.targetGain = gp[0] * (ClientConfig.stationVolume / 100F) * master * s.duck;
@@ -217,8 +226,55 @@ public final class ClientVoice {
                 if (gp[2] >= 0F) {
                     s.echoMode = (byte) gp[2];
                 }
+                s.recvD = gp[3];
+                s.share2 = gp[4];
+                s.delay2 = (int) gp[5];
+                s.receiver = gp[0] > 0F;
             }
         }
+    }
+
+    /**
+     * MC通話の音量。編成の両端の車両の乗務員室（外側の端から leak ブロック以内）にいるか、
+     * 運転台（車両そのもの）に乗っているときだけ聞こえる（1）。それ以外は聞こえない（0）。
+     */
+    private static float callGain(World world, Entity player, VoiceStream s, double x, double y, double z) {
+        int[] ids = s.carIds;
+        float[] halves = s.halfLengths;
+        java.util.List<Entity> cars = new java.util.ArrayList<Entity>();
+        for (int id : ids) {
+            Entity car = world.getEntityByID(id);
+            if (car == null) {
+                return 0F; // 編成が見えていないときは鳴らさない（どちらが端か分からないため）
+            }
+            cars.add(car);
+        }
+        if (cars.isEmpty()) {
+            return 0F;
+        }
+        double zone = s.leak > 0F ? s.leak : 3.0D;
+        Entity riding = player.ridingEntity;
+        if (riding != null) {
+            if (cars.contains(riding)) {
+                return 1F; // 運転台
+            }
+            if (TrainCompat.isFloor(riding)) {
+                Entity car = TrainCompat.getFloorVehicle(riding);
+                return cars.contains(car) && TrainCompat.isInCrewZone(car, cars, riding.posX, riding.posZ, zone)
+                        ? 1F : 0F;
+            }
+        }
+        for (int i = 0; i < cars.size() && i < halves.length; i++) {
+            Entity car = cars.get(i);
+            if (i != 0 && i != cars.size() - 1) {
+                continue;
+            }
+            if (TrainCompat.distanceOutsideCar(car, halves[i], x, y, z) <= 0.0D
+                    && TrainCompat.isInCrewZone(car, cars, x, z, zone)) {
+                return 1F;
+            }
+        }
+        return 0F;
     }
 
     private static float trainGain(World world, VoiceStream s, double x, double y, double z) {
@@ -309,7 +365,15 @@ public final class ClientVoice {
         return best;
     }
 
-    /** 駅放送の {音量(0〜1), 左右の寄り(-1〜1), 一番大きく聞こえるスピーカーのエコーの種類（無ければ -1）}。 */
+    /** 2番目のスピーカーの遅れ：距離の差1ブロックあたり（音速 343m/s） */
+    private static final double DELAY_PER_BLOCK = AdpcmCodec.SAMPLE_RATE / 343.0D;
+    /** 2番目のスピーカーの分は −6dB（音の強さで 1/4） */
+    private static final double SECOND_POWER = 0.25D;
+
+    /**
+     * 駅放送の {音量(0〜1), 左右の寄り(-1〜1), 一番大きく聞こえるスピーカーのエコーの種類（無ければ -1）,
+     * 一番大きく聞こえるスピーカーとの正規化距離(0〜1), 2番目のスピーカーの分の割合(0〜1), その遅れ(サンプル)}。
+     */
     private static float[] stationGain(VoiceStream s, double x, double y, double z, float yaw) {
         int[][] sps = s.speakers;
         float edge = s.edgeGain;
@@ -317,6 +381,8 @@ public final class ClientVoice {
         double dirX = 0.0D, dirZ = 0.0D;
         double bestG = 0.0D;
         int bestEcho = -1;
+        double bestFrac = 0.0D, bestDist = 0.0D;
+        double secondG = 0.0D, secondDist = 0.0D;
         for (int[] sp : sps) {
             double cx = sp[0] + 0.5D, cy = sp[1] + 0.5D, cz = sp[2] + 0.5D;
             double hx = sp[3] / 2.0D, hy = sp[4] / 2.0D, hz = sp[5] / 2.0D;
@@ -326,6 +392,7 @@ public final class ClientVoice {
             }
             double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             double g;
+            double frac = 0.0D;
             if (d < 0.5D) {
                 g = 1.0D;
             } else {
@@ -340,12 +407,19 @@ public final class ClientVoice {
                 if (Math.abs(dz) > 1e-6) {
                     t = Math.min(t, hz / (Math.abs(dz) / d));
                 }
-                double frac = Math.min(1.0D, d / Math.max(t, 0.5D));
+                frac = Math.min(1.0D, d / Math.max(t, 0.5D));
                 g = edge > 0F ? Math.pow(edge, frac) : 1.0D - frac;
             }
             if (g > bestG) {
+                secondG = bestG;
+                secondDist = bestDist;
                 bestG = g;
                 bestEcho = sp.length > 6 ? sp[6] : EchoMode.DEFAULT;
+                bestFrac = frac;
+                bestDist = d;
+            } else if (g > secondG) {
+                secondG = g;
+                secondDist = d;
             }
             double g2 = g * g;
             sumSq += g2;
@@ -363,6 +437,13 @@ public final class ClientVoice {
             double dot = (dirX * rightX + dirZ * rightZ) / sumSq;
             pan = (float) Math.max(-1.0D, Math.min(1.0D, dot)) * MAX_PAN;
         }
-        return new float[] {gain, pan, bestEcho};
+        // 重ねて聞くなら、2番目のスピーカーの分（合計の大きさは変えずに、その内訳を遅らせる）
+        float share2 = 0F;
+        float delay = 0F;
+        if (ClientConfig.mixSpeakers && secondG > 0.0D && sumSq > 0.0D) {
+            share2 = (float) Math.min(1.0D, secondG * secondG * SECOND_POWER / sumSq);
+            delay = (float) Math.min(VoiceEffect.MAX_DELAY2, Math.abs(secondDist - bestDist) * DELAY_PER_BLOCK);
+        }
+        return new float[] {gain, pan, bestEcho, (float) bestFrac, share2, delay};
     }
 }

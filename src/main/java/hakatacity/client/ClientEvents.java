@@ -99,6 +99,7 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getMinecraft();
         String key = VoiceSender.type == BroadcastType.TRAIN ? "sae_hakatacity.hud.trainOnAir"
                 : VoiceSender.type == BroadcastType.TRAIN_OUTSIDE ? "sae_hakatacity.hud.outsideOnAir"
+                : VoiceSender.type == BroadcastType.CREW_CALL ? "sae_hakatacity.hud.callOnAir"
                 : "sae_hakatacity.hud.stationOnAir";
         String text = StatCollector.translateToLocal(key);
         if (VoiceSender.type == BroadcastType.STATION && mc.thePlayer != null) {

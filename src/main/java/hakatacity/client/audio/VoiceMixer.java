@@ -135,6 +135,7 @@ public final class VoiceMixer {
             s.fx = new VoiceEffect(profile);
         }
         s.fx.setEchoMode(s.echoMode);
+        s.fx.setReceiver(s.receiver, s.recvD, s.share2, s.delay2);
         boolean echo = s.fx.hasEcho();
         // 遠隔放送装置の音声（負の番号。マイクテストを除く）にはノイズを入れない
         boolean noisy = s.speakerId >= 0 || s.speakerId == ClientVoice.TEST_ID;
@@ -158,6 +159,9 @@ public final class VoiceMixer {
             }
         }
         double noise = voice && noisy ? ClientConfig.noiseVolume / 100.0D : 0.0D;
+        if (profile == hakatacity.broadcast.BroadcastType.CREW_CALL) {
+            noise *= 0.3D; // MC通話はノイズ控えめ
+        }
         float g0 = s.gain, g1 = s.targetGain;
         float p0 = s.pan, p1 = s.targetPan;
         for (int i = 0; i < N; i++) {
@@ -167,8 +171,9 @@ public final class VoiceMixer {
             float p = p0 + (p1 - p0) * f;
             double angle = (p + 1.0D) * Math.PI / 4.0D;
             float v = (float) (y * g);
-            left[i] += v * (float) (Math.cos(angle) * Math.sqrt(2.0D));
-            right[i] += v * (float) (Math.sin(angle) * Math.sqrt(2.0D));
+            // 直接音だけ左右に寄せ、響きは左右それぞれにそのまま出す
+            left[i] += v * (float) (Math.cos(angle) * Math.sqrt(2.0D)) + (float) (s.fx.wetL * g);
+            right[i] += v * (float) (Math.sin(angle) * Math.sqrt(2.0D)) + (float) (s.fx.wetR * g);
         }
         s.gain = g1;
         s.pan = p1;

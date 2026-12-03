@@ -30,6 +30,7 @@ public class GuiBroadcastSettings extends GuiScreen {
     private static final int ID_TEST = 6;
     private static final int ID_ENV = 7;
     private static final int ID_OUTSIDE = 8;
+    private static final int ID_MIX = 9;
 
     private final List<String> devices = new ArrayList<String>();
     /** -1 = 既定のデバイス */
@@ -43,6 +44,7 @@ public class GuiBroadcastSettings extends GuiScreen {
 
     private int meterY;
     private GuiButton testButton;
+    private GuiButton mixButton;
 
     @Override
     public void initGui() {
@@ -75,10 +77,13 @@ public class GuiBroadcastSettings extends GuiScreen {
         envSlider = new GuiPercentSlider(ID_ENV, cx - 150, y + 168, 300,
                 StatCollector.translateToLocal("sae_hakatacity.gui.noiseVolume"), 0, 100, 5, ClientConfig.noiseVolume);
         buttonList.add(envSlider);
-        testButton = new GuiButton(ID_TEST, cx - 150, y + 200, 148, 20, "");
+        testButton = new GuiButton(ID_TEST, cx - 150, y + 200, 98, 20, "");
         updateTestLabel();
         buttonList.add(testButton);
-        buttonList.add(new GuiButton(ID_DONE, cx + 2, y + 200, 148, 20,
+        mixButton = new GuiButton(ID_MIX, cx - 49, y + 200, 98, 20, "");
+        updateMixLabel();
+        buttonList.add(mixButton);
+        buttonList.add(new GuiButton(ID_DONE, cx + 52, y + 200, 98, 20,
                 StatCollector.translateToLocal("gui.done")));
         MicCapture.setMeter(true);
     }
@@ -99,9 +104,17 @@ public class GuiBroadcastSettings extends GuiScreen {
                 ClientVoice.endTest();
             }
             updateTestLabel();
+        } else if (button.id == ID_MIX) {
+            ClientConfig.mixSpeakers = !ClientConfig.mixSpeakers;
+            updateMixLabel();
         } else if (button.id == ID_DONE) {
             mc.displayGuiScreen(null);
         }
+    }
+
+    private void updateMixLabel() {
+        mixButton.displayString = StatCollector.translateToLocal(ClientConfig.mixSpeakers
+                ? "sae_hakatacity.gui.mixOn" : "sae_hakatacity.gui.mixOff");
     }
 
     private void updateTestLabel() {

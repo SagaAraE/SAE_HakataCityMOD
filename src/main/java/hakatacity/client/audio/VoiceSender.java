@@ -88,7 +88,9 @@ public final class VoiceSender {
         byte want = 0;
         ItemStack held = mc.thePlayer.getHeldItem();
         if (held != null && held.getItem() instanceof ItemConductorMic) {
-            want = ItemConductorMic.isOutside(held) ? BroadcastType.TRAIN_OUTSIDE : BroadcastType.TRAIN;
+            int mode = ItemConductorMic.getMode(held);
+            want = mode == ItemConductorMic.MODE_OUTSIDE ? BroadcastType.TRAIN_OUTSIDE
+                    : mode == ItemConductorMic.MODE_CALL ? BroadcastType.CREW_CALL : BroadcastType.TRAIN;
         } else if (held != null && held.getItem() instanceof ItemStationMic) {
             want = BroadcastType.STATION;
         }

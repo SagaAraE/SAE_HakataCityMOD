@@ -31,6 +31,11 @@ public final class VoiceStream {
     public volatile float edgeGain;
     /** 遠隔放送で、駅マイクの放送中に音量を下げる割合（1 = そのまま） */
     public volatile float duck = 1F;
+    /** 駅放送の受信側加工：するか・一番大きく聞こえるスピーカーとの正規化距離・2番目の分の割合・その遅れ（サンプル） */
+    public volatile boolean receiver;
+    public volatile float recvD;
+    public volatile float share2;
+    public volatile int delay2;
 
     // メインスレッドが決める聞こえ方
     public volatile float targetGain;
