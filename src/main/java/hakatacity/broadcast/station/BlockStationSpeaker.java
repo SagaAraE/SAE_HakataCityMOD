@@ -79,8 +79,17 @@ public class BlockStationSpeaker extends BlockContainer {
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityStationSpeaker) {
             NBTTagCompound s = stack.getTagCompound().getCompoundTag(TileEntityStationSpeaker.ITEM_TAG);
+            int up, down;
+            if (s.hasKey("Up")) {
+                up = s.getInteger("Up");
+                down = s.getInteger("Down");
+            } else {
+                int[] ud = TileEntityStationSpeaker.fromOldWidthY(s.getInteger("WY"));
+                up = ud[0];
+                down = ud[1];
+            }
             ((TileEntityStationSpeaker) te).applySettings(s.getString("Channel"),
-                    s.getInteger("WX"), s.getInteger("WY"), s.getInteger("WZ"),
+                    s.getInteger("WX"), up, down, s.getInteger("WZ"),
                     s.hasKey("Echo") ? s.getByte("Echo") : EchoMode.DEFAULT);
         }
     }
