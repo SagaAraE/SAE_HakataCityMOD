@@ -24,8 +24,17 @@ public class ItemBlockStationSpeaker extends ItemBlock {
             String ch = s.getString("Channel");
             list.add(StatCollector.translateToLocalFormatted("sae_hakatacity.tooltip.speakerChannel",
                     ch.isEmpty() ? StatCollector.translateToLocal("sae_hakatacity.gui.none") : ch));
+            int up, down;
+            if (s.hasKey("Up")) {
+                up = s.getInteger("Up");
+                down = s.getInteger("Down");
+            } else {
+                int[] ud = TileEntityStationSpeaker.fromOldWidthY(s.getInteger("WY"));
+                up = ud[0];
+                down = ud[1];
+            }
             list.add(StatCollector.translateToLocalFormatted("sae_hakatacity.tooltip.speakerRange",
-                    s.getInteger("WX"), s.getInteger("WY"), s.getInteger("WZ")));
+                    s.getInteger("WX"), up, down, s.getInteger("WZ")));
             list.add(StatCollector.translateToLocalFormatted("sae_hakatacity.tooltip.speakerEcho",
                     StatCollector.translateToLocal(EchoMode.key(
                             s.hasKey("Echo") ? s.getByte("Echo") : EchoMode.DEFAULT))));

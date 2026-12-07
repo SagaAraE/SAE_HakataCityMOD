@@ -30,7 +30,7 @@ public class GuiSpeakerSettings extends GuiScreen {
 
     /** コピーした設定（ゲームを閉じるまで覚えておく。null = まだコピーしていない） */
     private static String clipChannel;
-    private static String clipX, clipY, clipZ;
+    private static String clipX, clipUp, clipDown, clipZ;
     private static byte clipEcho;
 
     private GuiButton pasteId, pasteRange, pasteAll, pasteEcho;
@@ -41,7 +41,7 @@ public class GuiSpeakerSettings extends GuiScreen {
     public final int x, y, z;
 
     private GuiTextField channelField;
-    private GuiTextField fieldX, fieldY, fieldZ;
+    private GuiTextField fieldX, fieldUp, fieldDown, fieldZ;
     private String error;
 
     public GuiSpeakerSettings(int x, int y, int z) {
@@ -55,14 +55,16 @@ public class GuiSpeakerSettings extends GuiScreen {
         Keyboard.enableRepeatEvents(true);
         String ch = "";
         int wx = TileEntityStationSpeaker.DEFAULT_WIDTH_XZ;
-        int wy = TileEntityStationSpeaker.DEFAULT_WIDTH_Y;
+        int up = TileEntityStationSpeaker.DEFAULT_UP;
+        int down = TileEntityStationSpeaker.DEFAULT_DOWN;
         int wz = TileEntityStationSpeaker.DEFAULT_WIDTH_XZ;
         TileEntity te = mc.theWorld != null ? mc.theWorld.getTileEntity(x, y, z) : null;
         if (te instanceof TileEntityStationSpeaker) {
             TileEntityStationSpeaker sp = (TileEntityStationSpeaker) te;
             ch = sp.getChannel();
             wx = sp.getWidthX();
-            wy = sp.getWidthY();
+            up = sp.getUp();
+            down = sp.getDown();
             wz = sp.getWidthZ();
             if (echo < 0) {
                 echo = sp.getEcho();
@@ -76,7 +78,8 @@ public class GuiSpeakerSettings extends GuiScreen {
             ch = channelField.getText();
         }
         String sx = fieldX != null ? fieldX.getText() : String.valueOf(wx);
-        String sy = fieldY != null ? fieldY.getText() : String.valueOf(wy);
+        String su = fieldUp != null ? fieldUp.getText() : String.valueOf(up);
+        String sd = fieldDown != null ? fieldDown.getText() : String.valueOf(down);
         String sz = fieldZ != null ? fieldZ.getText() : String.valueOf(wz);
 
         int cx = width / 2;
@@ -86,8 +89,9 @@ public class GuiSpeakerSettings extends GuiScreen {
         channelField.setText(ch);
         channelField.setFocused(true);
         fieldX = numberField(cx - 100, top + 62, sx);
-        fieldY = numberField(cx - 30, top + 62, sy);
-        fieldZ = numberField(cx + 40, top + 62, sz);
+        fieldUp = numberField(cx - 48, top + 62, su);
+        fieldDown = numberField(cx + 4, top + 62, sd);
+        fieldZ = numberField(cx + 56, top + 62, sz);
 
         buttonList.clear();
         echoButton = new GuiButton(ID_ECHO, cx - 100, top + 88, 200, 20, "");
@@ -121,7 +125,7 @@ public class GuiSpeakerSettings extends GuiScreen {
     }
 
     private GuiTextField numberField(int left, int top, String text) {
-        GuiTextField f = new GuiTextField(fontRendererObj, left, top, 60, 20);
+        GuiTextField f = new GuiTextField(fontRendererObj, left, top, 36, 20);
         f.setMaxStringLength(4);
         f.setText(text);
         return f;
@@ -131,7 +135,8 @@ public class GuiSpeakerSettings extends GuiScreen {
     public void updateScreen() {
         channelField.updateCursorCounter();
         fieldX.updateCursorCounter();
-        fieldY.updateCursorCounter();
+        fieldUp.updateCursorCounter();
+        fieldDown.updateCursorCounter();
         fieldZ.updateCursorCounter();
         if (mc.thePlayer == null || mc.thePlayer.getDistanceSq(x + 0.5D, y + 0.5D, z + 0.5D) > 16.0D * 16.0D) {
             mc.displayGuiScreen(null);
@@ -143,7 +148,8 @@ public class GuiSpeakerSettings extends GuiScreen {
         if (button.id == ID_COPY) {
             clipChannel = channelField.getText();
             clipX = fieldX.getText();
-            clipY = fieldY.getText();
+            clipUp = fieldUp.getText();
+            clipDown = fieldDown.getText();
             clipZ = fieldZ.getText();
             clipEcho = echo;
             updatePasteButtons();
@@ -174,7 +180,8 @@ public class GuiSpeakerSettings extends GuiScreen {
     private void pasteRange() {
         if (clipChannel != null) {
             fieldX.setText(clipX);
-            fieldY.setText(clipY);
+            fieldUp.setText(clipUp);
+            fieldDown.setText(clipDown);
             fieldZ.setText(clipZ);
         }
     }
@@ -188,21 +195,22 @@ public class GuiSpeakerSettings extends GuiScreen {
     }
 
     private void save() {
-        int wx, wy, wz;
+        int wx, up, down, wz;
         try {
             wx = Integer.parseInt(fieldX.getText().trim());
-            wy = Integer.parseInt(fieldY.getText().trim());
+            up = Integer.parseInt(fieldUp.getText().trim());
+            down = Integer.parseInt(fieldDown.getText().trim());
             wz = Integer.parseInt(fieldZ.getText().trim());
         } catch (NumberFormatException e) {
             error = "sae_hakatacity.gui.badNumber";
             return;
         }
-        if (wx < 1 || wy < 1 || wz < 1) {
+        if (wx < 1 || wz < 1 || up < 0 || down < 0) {
             error = "sae_hakatacity.gui.badNumber";
             return;
         }
         HakataNetwork.CHANNEL.sendToServer(new MsgSpeakerSettings(x, y, z,
-                TileEntityStationSpeaker.cleanChannel(channelField.getText()), wx, wy, wz, echo));
+                TileEntityStationSpeaker.cleanChannel(channelField.getText()), wx, up, down, wz, echo));
         mc.displayGuiScreen(null);
     }
 
@@ -213,7 +221,7 @@ public class GuiSpeakerSettings extends GuiScreen {
             return;
         }
         if (key == Keyboard.KEY_TAB) {
-            GuiTextField[] order = {channelField, fieldX, fieldY, fieldZ};
+            GuiTextField[] order = {channelField, fieldX, fieldUp, fieldDown, fieldZ};
             int cur = 0;
             for (int i = 0; i < order.length; i++) {
                 if (order[i].isFocused()) {
@@ -233,7 +241,7 @@ public class GuiSpeakerSettings extends GuiScreen {
         if (channelField.textboxKeyTyped(c, key)) {
             return;
         }
-        for (GuiTextField f : new GuiTextField[] {fieldX, fieldY, fieldZ}) {
+        for (GuiTextField f : new GuiTextField[] {fieldX, fieldUp, fieldDown, fieldZ}) {
             if (f.isFocused()) {
                 // 数字と編集キーだけ受け付ける
                 if (Character.isDigit(c) || c < 32 || key == Keyboard.KEY_BACK || key == Keyboard.KEY_DELETE
@@ -251,7 +259,8 @@ public class GuiSpeakerSettings extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, button);
         channelField.mouseClicked(mouseX, mouseY, button);
         fieldX.mouseClicked(mouseX, mouseY, button);
-        fieldY.mouseClicked(mouseX, mouseY, button);
+        fieldUp.mouseClicked(mouseX, mouseY, button);
+        fieldDown.mouseClicked(mouseX, mouseY, button);
         fieldZ.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -266,17 +275,20 @@ public class GuiSpeakerSettings extends GuiScreen {
                 cx - 100, top + 9, 0xA0A0A0);
         drawString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.range"),
                 cx - 100, top + 46, 0xA0A0A0);
-        drawString(fontRendererObj, "X", cx - 100 + 62, top + 68, 0xA0A0A0);
-        drawString(fontRendererObj, "Y", cx - 30 + 62, top + 68, 0xA0A0A0);
-        drawString(fontRendererObj, "Z", cx + 40 + 62, top + 68, 0xA0A0A0);
+        drawString(fontRendererObj, "X", cx - 100 + 38, top + 68, 0xA0A0A0);
+        drawString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.up"), cx - 48 + 38, top + 68, 0xA0A0A0);
+        drawString(fontRendererObj, StatCollector.translateToLocal("sae_hakatacity.gui.down"), cx + 4 + 38, top + 68, 0xA0A0A0);
+        drawString(fontRendererObj, "Z", cx + 56 + 38, top + 68, 0xA0A0A0);
         channelField.drawTextBox();
         fieldX.drawTextBox();
-        fieldY.drawTextBox();
+        fieldUp.drawTextBox();
+        fieldDown.drawTextBox();
         fieldZ.drawTextBox();
         String clip = clipChannel == null ? StatCollector.translateToLocal("sae_hakatacity.gui.clipEmpty")
                 : StatCollector.translateToLocalFormatted("sae_hakatacity.gui.clip",
                 clipChannel.isEmpty() ? StatCollector.translateToLocal("sae_hakatacity.gui.none") : clipChannel,
-                clipX, clipY, clipZ, StatCollector.translateToLocal(EchoMode.key(clipEcho)));
+                clipX, StatCollector.translateToLocalFormatted("sae_hakatacity.gui.upDown", clipUp, clipDown), clipZ,
+                StatCollector.translateToLocal(EchoMode.key(clipEcho)));
         drawCenteredString(fontRendererObj, fontRendererObj.trimStringToWidth(clip, 280), cx, top + 161, 0x808080);
         if (error != null) {
             drawCenteredString(fontRendererObj, StatCollector.translateToLocal(error), cx, top + 173, 0xFF6060);

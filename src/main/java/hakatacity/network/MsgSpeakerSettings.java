@@ -17,20 +17,21 @@ public class MsgSpeakerSettings implements IMessage {
 
     public int x, y, z;
     public String channel = "";
-    public int widthX, widthY, widthZ;
+    public int widthX, up, down, widthZ;
     public byte echo;
 
     public MsgSpeakerSettings() {
     }
 
-    public MsgSpeakerSettings(int x, int y, int z, String channel, int widthX, int widthY, int widthZ, byte echo) {
+    public MsgSpeakerSettings(int x, int y, int z, String channel, int widthX, int up, int down, int widthZ, byte echo) {
         this.echo = echo;
         this.x = x;
         this.y = y;
         this.z = z;
         this.channel = channel;
         this.widthX = widthX;
-        this.widthY = widthY;
+        this.up = up;
+        this.down = down;
         this.widthZ = widthZ;
     }
 
@@ -41,7 +42,8 @@ public class MsgSpeakerSettings implements IMessage {
         z = buf.readInt();
         channel = ByteBufUtils.readUTF8String(buf);
         widthX = buf.readShort();
-        widthY = buf.readShort();
+        up = buf.readShort();
+        down = buf.readShort();
         widthZ = buf.readShort();
         echo = buf.readByte();
     }
@@ -53,7 +55,8 @@ public class MsgSpeakerSettings implements IMessage {
         buf.writeInt(z);
         ByteBufUtils.writeUTF8String(buf, channel);
         buf.writeShort(widthX);
-        buf.writeShort(widthY);
+        buf.writeShort(up);
+        buf.writeShort(down);
         buf.writeShort(widthZ);
         buf.writeByte(echo);
     }
@@ -74,7 +77,7 @@ public class MsgSpeakerSettings implements IMessage {
                     }
                     TileEntity te = player.worldObj.getTileEntity(m.x, m.y, m.z);
                     if (te instanceof TileEntityStationSpeaker) {
-                        ((TileEntityStationSpeaker) te).applySettings(m.channel, m.widthX, m.widthY, m.widthZ, m.echo);
+                        ((TileEntityStationSpeaker) te).applySettings(m.channel, m.widthX, m.up, m.down, m.widthZ, m.echo);
                         player.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.speakerSaved",
                                 ((TileEntityStationSpeaker) te).getChannel()));
                     }

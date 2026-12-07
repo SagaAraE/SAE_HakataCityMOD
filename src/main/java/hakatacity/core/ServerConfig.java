@@ -30,6 +30,8 @@ public final class ServerConfig {
     public static volatile double stationEdgeGain = 0.15D;
     /** 駅スピーカーの範囲（幅）の最大値（ブロック） */
     public static volatile int stationMaxWidth = 128;
+    /** 近接ボイスチャットが聞こえる距離（ブロック） */
+    public static volatile double voiceChatRange = 20.0D;
 
     private static Configuration config;
     /** 設定フォルダ（遠隔放送の音声を置く config/sae_hakatacity/sounds/ の親） */
@@ -60,7 +62,9 @@ public final class ServerConfig {
                 "放送スピーカーの範囲の端での音量（0〜1）。スピーカーの近くが1で、端に向かって小さくなる", 0.0D, 1.0D)
                 .getDouble(0.15D);
         stationMaxWidth = config.get(CAT_STATION, "maxWidth", 128,
-                "放送スピーカーの範囲（X・Y・Zの幅）の最大値（ブロック）", 1, 512).getInt(128);
+                "放送スピーカーの範囲（X・Zの幅）の最大値（ブロック）。上・下はそれぞれこの半分まで", 1, 512).getInt(128);
+        voiceChatRange = config.get("voicechat", "range", 20.0D,
+                "近接ボイスチャット（マイクを持たずに送話キー）が聞こえる距離（ブロック）", 4.0D, 128.0D).getDouble(20.0D);
         if (config.hasChanged()) {
             config.save();
         }

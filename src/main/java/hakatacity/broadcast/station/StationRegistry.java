@@ -35,17 +35,20 @@ public class StationRegistry extends WorldSavedData {
     public static final class Entry {
         public final int dim, x, y, z;
         public final String channel;
-        public final int widthX, widthY, widthZ;
+        /** X・Z の幅と、高さ（上・下、足元の高さで判定） */
+        public final int widthX, up, down, widthZ;
         public final byte echo;
 
-        public Entry(int dim, int x, int y, int z, String channel, int widthX, int widthY, int widthZ, byte echo) {
+        public Entry(int dim, int x, int y, int z, String channel, int widthX, int up, int down, int widthZ,
+                     byte echo) {
             this.dim = dim;
             this.x = x;
             this.y = y;
             this.z = z;
             this.channel = channel;
             this.widthX = widthX;
-            this.widthY = widthY;
+            this.up = up;
+            this.down = down;
             this.widthZ = widthZ;
             this.echo = echo;
         }
@@ -80,7 +83,7 @@ public class StationRegistry extends WorldSavedData {
         }
         Entry old = entries.get(k);
         if (old != null && old.channel.equals(e.channel) && old.widthX == e.widthX
-                && old.widthY == e.widthY && old.widthZ == e.widthZ && old.echo == e.echo) {
+                && old.up == e.up && old.down == e.down && old.widthZ == e.widthZ && old.echo == e.echo) {
             return;
         }
         entries.put(k, e);
@@ -128,8 +131,17 @@ public class StationRegistry extends WorldSavedData {
         NBTTagList list = nbt.getTagList("Speakers", 10);
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound t = list.getCompoundTagAt(i);
+            int up, down;
+            if (t.hasKey("Up")) {
+                up = t.getInteger("Up");
+                down = t.getInteger("Down");
+            } else {
+                int[] ud = TileEntityStationSpeaker.fromOldWidthY(t.getInteger("WY"));
+                up = ud[0];
+                down = ud[1];
+            }
             Entry e = new Entry(t.getInteger("Dim"), t.getInteger("X"), t.getInteger("Y"), t.getInteger("Z"),
-                    t.getString("Channel"), t.getInteger("WX"), t.getInteger("WY"), t.getInteger("WZ"),
+                    t.getString("Channel"), t.getInteger("WX"), up, down, t.getInteger("WZ"),
                     t.hasKey("Echo") ? EchoMode.clean(t.getByte("Echo")) : EchoMode.DEFAULT);
             if (!e.channel.isEmpty()) {
                 entries.put(key(e.dim, e.x, e.y, e.z), e);
@@ -148,7 +160,8 @@ public class StationRegistry extends WorldSavedData {
             t.setInteger("Z", e.z);
             t.setString("Channel", e.channel);
             t.setInteger("WX", e.widthX);
-            t.setInteger("WY", e.widthY);
+            t.setInteger("Up", e.up);
+            t.setInteger("Down", e.down);
             t.setInteger("WZ", e.widthZ);
             t.setByte("Echo", e.echo);
             list.appendTag(t);

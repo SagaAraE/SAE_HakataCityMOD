@@ -161,6 +161,8 @@ public final class VoiceMixer {
         double noise = voice && noisy ? ClientConfig.noiseVolume / 100.0D : 0.0D;
         if (profile == hakatacity.broadcast.BroadcastType.CREW_CALL) {
             noise *= 0.3D; // MC通話はノイズ控えめ
+        } else if (profile == hakatacity.broadcast.BroadcastType.PROXIMITY) {
+            noise = 0.0D; // 近接ボイスチャットはノイズなし
         }
         float g0 = s.gain, g1 = s.targetGain;
         float p0 = s.pan, p1 = s.targetPan;

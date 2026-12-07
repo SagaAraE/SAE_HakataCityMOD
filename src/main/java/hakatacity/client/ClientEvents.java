@@ -68,14 +68,35 @@ public class ClientEvents {
                 mc.displayGuiScreen(new GuiBroadcastSettings());
             }
         }
+        // 座席での破壊を止めるかどうかを、サーバーに知らせる（接続後と、設定を変えたとき）
+        if (mc.thePlayer != null && mc.getNetHandler() != null
+                && (sentSeatGuard == null || sentSeatGuard != ClientConfig.seatGuard)) {
+            sentSeatGuard = ClientConfig.seatGuard;
+            hakatacity.network.HakataNetwork.CHANNEL.sendToServer(
+                    new hakatacity.network.MsgSeatGuard(ClientConfig.seatGuard));
+        }
         boolean keyDown = TALK.getIsKeyPressed();
         VoiceSender.tick(keyDown);
         hakatacity.client.audio.RemoteVoice.tick();
         ClientVoice.tick();
     }
 
+    /** サーバーに最後に知らせた「座席での破壊を止める」設定（null = まだ知らせていない） */
+    private static volatile Boolean sentSeatGuard;
+
+    /** 座席に座っている間は、左クリック（破壊・攻撃）を手元でも止める（見た目だけ壊れて戻るのを防ぐ） */
+    @SubscribeEvent
+    public void onMouse(net.minecraftforge.client.event.MouseEvent event) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (event.button == 0 && event.buttonstate && ClientConfig.seatGuard && mc.thePlayer != null
+                && mc.currentScreen == null && hakatacity.core.SeatGuard.isSeated(mc.thePlayer)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        sentSeatGuard = null;
         VoiceSender.reset();
         hakatacity.client.audio.RemoteVoice.clear();
         ClientVoice.clear();
@@ -100,6 +121,7 @@ public class ClientEvents {
         String key = VoiceSender.type == BroadcastType.TRAIN ? "sae_hakatacity.hud.trainOnAir"
                 : VoiceSender.type == BroadcastType.TRAIN_OUTSIDE ? "sae_hakatacity.hud.outsideOnAir"
                 : VoiceSender.type == BroadcastType.CREW_CALL ? "sae_hakatacity.hud.callOnAir"
+                : VoiceSender.type == BroadcastType.PROXIMITY ? "sae_hakatacity.hud.voiceOnAir"
                 : "sae_hakatacity.hud.stationOnAir";
         String text = StatCollector.translateToLocal(key);
         if (VoiceSender.type == BroadcastType.STATION && mc.thePlayer != null) {
@@ -163,10 +185,12 @@ public class ClientEvents {
             } else {
                 GL11.glColor4f(0.5F, 0.7F, 1.0F, 0.35F);  // ほかのチャンネル：薄い青
             }
-            double cx = sp.xCoord + 0.5D, cy = sp.yCoord + 0.5D, cz = sp.zCoord + 0.5D;
-            double hx = sp.getWidthX() / 2.0D, hy = sp.getWidthY() / 2.0D, hz = sp.getWidthZ() / 2.0D;
-            AxisAlignedBB box = AxisAlignedBB.getBoundingBox(cx - hx - px, cy - hy - py, cz - hz - pz,
-                    cx + hx - px, cy + hy - py, cz + hz - pz);
+            // 枠は「足元がこの中にあれば聞こえる」範囲（高さは スピーカーの下 down 〜 上 up ブロック）
+            double cx = sp.xCoord + 0.5D, cz = sp.zCoord + 0.5D;
+            double hx = sp.getWidthX() / 2.0D, hz = sp.getWidthZ() / 2.0D;
+            double bottom = sp.yCoord - sp.getDown(), topY = sp.yCoord + 1 + sp.getUp();
+            AxisAlignedBB box = AxisAlignedBB.getBoundingBox(cx - hx - px, bottom - py, cz - hz - pz,
+                    cx + hx - px, topY - py, cz + hz - pz);
             RenderGlobal.drawOutlinedBoundingBox(box, -1);
         }
         GL11.glPopAttrib();

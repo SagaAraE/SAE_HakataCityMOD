@@ -228,6 +228,9 @@ public class VoiceServer {
     /** 放送を続けてよいか確認する。だめなら理由（翻訳キー）を返す。車内放送ならここで編成を調べ直す。 */
     private static String validate(Session s) {
         EntityPlayerMP p = s.player;
+        if (s.type == BroadcastType.PROXIMITY) {
+            return null; // 近接ボイスチャットは誰でも使える
+        }
         if (!BroadcastPermission.canBroadcast(p)) {
             return "sae_hakatacity.msg.noPermission";
         }
@@ -296,7 +299,9 @@ public class VoiceServer {
     // ---------------------------------------------------------------- 聞かせる相手を決めて送る
 
     private static void relay(Session s) {
-        if (BroadcastType.isConductor(s.type)) {
+        if (s.type == BroadcastType.PROXIMITY) {
+            relayProximity(s);
+        } else if (BroadcastType.isConductor(s.type)) {
             relayTrain(s);
         } else {
             relayStation(s);
@@ -347,6 +352,24 @@ public class VoiceServer {
         }
     }
 
+    /** 近接ボイスチャット：同じワールドで、話している人から聞こえる距離以内の人（本人を除く）へ送る。 */
+    private static void relayProximity(Session s) {
+        MsgVoiceOut m = baseMessage(s);
+        double range = ServerConfig.voiceChatRange;
+        m.leak = (float) range;
+        double r = range + 2.0D;
+        for (Object o : s.player.worldObj.playerEntities) {
+            EntityPlayerMP l = (EntityPlayerMP) o;
+            if (l == s.player) {
+                continue;
+            }
+            if (l.getDistanceSqToEntity(s.player) <= r * r) {
+                HakataNetwork.CHANNEL.sendTo(m, l);
+                s.listeners.add(l);
+            }
+        }
+    }
+
     private static void relayStation(Session s) {
         relayToChannels(s.channels, s.player.getEntityId(), s.pendingSeq, new ArrayList<byte[]>(s.pending),
                 s.listeners);
@@ -392,7 +415,7 @@ public class VoiceServer {
                 EntityPlayerMP l = (EntityPlayerMP) o;
                 List<StationRegistry.Entry> near = new ArrayList<StationRegistry.Entry>();
                 for (StationRegistry.Entry sp : d.getValue()) {
-                    if (inBox(sp, l.posX, l.posY + l.getEyeHeight(), l.posZ, STATION_SEND_MARGIN)) {
+                    if (inBox(sp, l.posX, l.posY, l.posZ, STATION_SEND_MARGIN)) {
                         near.add(sp);
                         if (near.size() >= MAX_SPEAKERS_PER_LISTENER) {
                             break;
@@ -407,12 +430,12 @@ public class VoiceServer {
         return result;
     }
 
-    /** スピーカーの位置・範囲・エコーを {x, y, z, 幅X, 幅Y, 幅Z, エコー} の並びにする。 */
+    /** スピーカーの位置・範囲・エコーを {x, y, z, 幅X, 上, 幅Z, エコー, 下} の並びにする。 */
     public static int[][] speakerArray(List<StationRegistry.Entry> near) {
         int[][] a = new int[near.size()][];
         for (int i = 0; i < a.length; i++) {
             StationRegistry.Entry sp = near.get(i);
-            a[i] = new int[] {sp.x, sp.y, sp.z, sp.widthX, sp.widthY, sp.widthZ, sp.echo};
+            a[i] = new int[] {sp.x, sp.y, sp.z, sp.widthX, sp.up, sp.widthZ, sp.echo, sp.down};
         }
         return a;
     }
@@ -436,7 +459,8 @@ public class VoiceServer {
             m.spY = new int[n];
             m.spZ = new int[n];
             m.spWX = new short[n];
-            m.spWY = new short[n];
+            m.spUp = new short[n];
+            m.spDown = new short[n];
             m.spWZ = new short[n];
             m.spEcho = new byte[n];
             for (int i = 0; i < n; i++) {
@@ -445,7 +469,8 @@ public class VoiceServer {
                 m.spY[i] = sp.y;
                 m.spZ[i] = sp.z;
                 m.spWX[i] = (short) sp.widthX;
-                m.spWY[i] = (short) sp.widthY;
+                m.spUp[i] = (short) sp.up;
+                m.spDown[i] = (short) sp.down;
                 m.spWZ[i] = (short) sp.widthZ;
                 m.spEcho[i] = sp.echo;
             }
@@ -480,9 +505,10 @@ public class VoiceServer {
     }
 
     /** その点が、スピーカーの範囲（ブロック中心を中心とした直方体）を margin だけ広げた中にあるか。 */
+    /** 範囲内か。y は足元の高さ（足元が スピーカーの下 down ブロック 〜 上 up ブロック にあれば範囲内）。 */
     private static boolean inBox(StationRegistry.Entry sp, double x, double y, double z, double margin) {
         return Math.abs(x - (sp.x + 0.5D)) <= sp.widthX / 2.0D + margin
-                && Math.abs(y - (sp.y + 0.5D)) <= sp.widthY / 2.0D + margin
+                && y >= sp.y - sp.down - margin && y <= sp.y + 1 + sp.up + margin
                 && Math.abs(z - (sp.z + 0.5D)) <= sp.widthZ / 2.0D + margin;
     }
 

@@ -26,6 +26,9 @@ public class CommonProxy {
     public void init(FMLInitializationEvent event) {
         FMLCommonHandler.instance().bus().register(new PermissionTracker()); // PlayerTickEvent / ログイン
         FMLCommonHandler.instance().bus().register(new VoiceServer());       // ServerTickEvent / ログアウト
+        SeatGuard guard = new SeatGuard();
+        FMLCommonHandler.instance().bus().register(guard);                   // ログアウト
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(guard);  // 座席での破壊・攻撃を止める
     }
 
     public void postInit(FMLPostInitializationEvent event) {

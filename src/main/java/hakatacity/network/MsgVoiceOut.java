@@ -33,7 +33,7 @@ public class MsgVoiceOut implements IMessage {
 
     // 駅放送
     public int[] spX = new int[0], spY = new int[0], spZ = new int[0];
-    public short[] spWX = new short[0], spWY = new short[0], spWZ = new short[0];
+    public short[] spWX = new short[0], spUp = new short[0], spDown = new short[0], spWZ = new short[0];
     public byte[] spEcho = new byte[0];
     public float edgeGain;
 
@@ -63,6 +63,8 @@ public class MsgVoiceOut implements IMessage {
                 carIds[i] = buf.readInt();
                 halfLengths[i] = buf.readFloat();
             }
+        } else if (type == BroadcastType.PROXIMITY) {
+            leak = buf.readFloat();
         } else if (type == BroadcastType.STATION) {
             edgeGain = buf.readFloat();
             int c = Math.min(buf.readUnsignedShort(), MAX_PARTS);
@@ -70,7 +72,8 @@ public class MsgVoiceOut implements IMessage {
             spY = new int[c];
             spZ = new int[c];
             spWX = new short[c];
-            spWY = new short[c];
+            spUp = new short[c];
+            spDown = new short[c];
             spWZ = new short[c];
             spEcho = new byte[c];
             for (int i = 0; i < c; i++) {
@@ -78,7 +81,8 @@ public class MsgVoiceOut implements IMessage {
                 spY[i] = buf.readInt();
                 spZ[i] = buf.readInt();
                 spWX[i] = buf.readShort();
-                spWY[i] = buf.readShort();
+                spUp[i] = buf.readShort();
+                spDown[i] = buf.readShort();
                 spWZ[i] = buf.readShort();
                 spEcho[i] = buf.readByte();
             }
@@ -103,6 +107,8 @@ public class MsgVoiceOut implements IMessage {
                 buf.writeInt(carIds[i]);
                 buf.writeFloat(halfLengths[i]);
             }
+        } else if (type == BroadcastType.PROXIMITY) {
+            buf.writeFloat(leak);
         } else if (type == BroadcastType.STATION) {
             buf.writeFloat(edgeGain);
             int c = Math.min(spX.length, MAX_PARTS);
@@ -112,7 +118,8 @@ public class MsgVoiceOut implements IMessage {
                 buf.writeInt(spY[i]);
                 buf.writeInt(spZ[i]);
                 buf.writeShort(spWX[i]);
-                buf.writeShort(spWY[i]);
+                buf.writeShort(spUp[i]);
+                buf.writeShort(spDown[i]);
                 buf.writeShort(spWZ[i]);
                 buf.writeByte(i < spEcho.length ? spEcho[i] : 0);
             }

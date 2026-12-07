@@ -15,6 +15,7 @@ import hakatacity.broadcast.station.EchoMode;
  *  ・車外放送：500Hz〜3.5kHz、強い歪み＋頭打ち（いつも割れた、小さなラッパ型スピーカーの音）、
  *              エコーは地下用の半分程度
  *  ・MC通話  ：300Hz〜3.4kHz の電話らしい音。エコーなし
+ *  ・近接ボイスチャット：加工なし
  *
  * 駅放送は、聞く人の位置に応じた加工（受信側加工）を続けてかける（setReceiver で設定）：
  *   スピーカーの癖（1kHz を持ち上げる）→ 距離に応じた高音カット（範囲の中心 4kHz → 端 2kHz）
@@ -224,6 +225,12 @@ final class VoiceEffect {
      * 1サンプル（-1〜1）を加工する。noise はピー音・環境音の大きさ（0 で足さない）。
      */
     double process(double x, double noise) {
+        if (profile == BroadcastType.PROXIMITY) {
+            // 近接ボイスチャットは加工なし（声そのまま）
+            wetL = 0.0D;
+            wetR = 0.0D;
+            return x;
+        }
         double y = hp2.process(hp1.process(x));
         y = lp2.process(lp1.process(y));
         y = presence.process(y);

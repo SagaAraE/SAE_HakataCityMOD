@@ -30,5 +30,6 @@ public final class HakataNetwork {
         CHANNEL.registerMessage(MsgOpenRemoteGui.Handler.class, MsgOpenRemoteGui.class, 11, Side.CLIENT);
         CHANNEL.registerMessage(MsgRemoteSettings.Handler.class, MsgRemoteSettings.class, 12, Side.SERVER);
         CHANNEL.registerMessage(MsgRemoteState.Handler.class, MsgRemoteState.class, 13, Side.CLIENT);
+        CHANNEL.registerMessage(MsgSeatGuard.Handler.class, MsgSeatGuard.class, 14, Side.SERVER);
     }
 }

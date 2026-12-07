@@ -43,7 +43,7 @@ public class MsgRemoteState implements IMessage {
         speakers = new int[n][];
         for (int i = 0; i < n; i++) {
             speakers[i] = new int[] {buf.readInt(), buf.readInt(), buf.readInt(),
-                    buf.readShort(), buf.readShort(), buf.readShort(), buf.readByte()};
+                    buf.readShort(), buf.readShort(), buf.readShort(), buf.readByte(), buf.readShort()};
         }
         int p = Math.min(buf.readUnsignedByte(), MAX_PARTS);
         parts = new ArrayList<String>();
@@ -70,6 +70,7 @@ public class MsgRemoteState implements IMessage {
             buf.writeShort(s[4]);
             buf.writeShort(s[5]);
             buf.writeByte(s[6]);
+            buf.writeShort(s.length > 7 ? s[7] : 0);
         }
         int p = Math.min(parts.size(), MAX_PARTS);
         buf.writeByte(p);

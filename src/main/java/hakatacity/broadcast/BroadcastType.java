@@ -11,12 +11,14 @@ public final class BroadcastType {
     public static final byte TRAIN_OUTSIDE = 3;
     /** M/C直通通話（車掌マイクのMC通話モード）。編成の両端の乗務員室・運転台にだけ聞こえる */
     public static final byte CREW_CALL = 4;
+    /** 近接ボイスチャット（マイクを持っていないとき）。誰でも使え、近くの人に聞こえる */
+    public static final byte PROXIMITY = 5;
 
     private BroadcastType() {
     }
 
     public static boolean isValid(byte type) {
-        return type == TRAIN || type == STATION || type == TRAIN_OUTSIDE || type == CREW_CALL;
+        return type == TRAIN || type == STATION || type == TRAIN_OUTSIDE || type == CREW_CALL || type == PROXIMITY;
     }
 
     /** 車掌マイクの放送（車内・車外・MC通話）か。 */

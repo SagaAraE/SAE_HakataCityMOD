@@ -71,11 +71,13 @@ public final class ClientVoice {
                 // MC通話は電話らしい音（エコーなし）
                 s.profile = BroadcastType.CREW_CALL;
             }
+        } else if (m.type == BroadcastType.PROXIMITY) {
+            s.leak = m.leak; // 聞こえる距離
         } else {
             int[][] sp = new int[m.spX.length][];
             for (int i = 0; i < sp.length; i++) {
-                sp[i] = new int[] {m.spX[i], m.spY[i], m.spZ[i], m.spWX[i], m.spWY[i], m.spWZ[i],
-                        i < m.spEcho.length ? m.spEcho[i] : EchoMode.DEFAULT};
+                sp[i] = new int[] {m.spX[i], m.spY[i], m.spZ[i], m.spWX[i], m.spUp[i], m.spWZ[i],
+                        i < m.spEcho.length ? m.spEcho[i] : EchoMode.DEFAULT, m.spDown[i]};
             }
             s.speakers = sp;
             s.edgeGain = m.edgeGain;
@@ -192,8 +194,10 @@ public final class ClientVoice {
                 } else if (held != null && held.getItem() instanceof hakatacity.broadcast.item.ItemConductorMic
                         && hakatacity.broadcast.item.ItemConductorMic.isCall(held)) {
                     s.profile = BroadcastType.CREW_CALL;
-                } else {
+                } else if (held != null && held.getItem() instanceof hakatacity.broadcast.item.ItemConductorMic) {
                     s.profile = BroadcastType.TRAIN;
+                } else {
+                    s.profile = BroadcastType.PROXIMITY; // マイクを持っていなければ近接ボイスチャット（加工なし）
                 }
                 s.targetGain = master; // マイクテストは受信音量に関係なく100%
                 s.targetPan = 0F;
@@ -219,8 +223,12 @@ public final class ClientVoice {
             } else if (s.type == BroadcastType.CREW_CALL) {
                 s.targetGain = callGain(world, player, s, x, y, z) * (ClientConfig.trainVolume / 100F) * master;
                 s.targetPan = 0F;
+            } else if (s.type == BroadcastType.PROXIMITY) {
+                float[] gp = proximityGain(world, player, s);
+                s.targetGain = gp[0] * (ClientConfig.voiceVolume / 100F) * master;
+                s.targetPan = gp[1];
             } else {
-                float[] gp = stationGain(s, x, y, z, player.rotationYaw);
+                float[] gp = stationGain(s, x, player.boundingBox.minY, z, player.rotationYaw);
                 s.targetGain = gp[0] * (ClientConfig.stationVolume / 100F) * master * s.duck;
                 s.targetPan = gp[1];
                 if (gp[2] >= 0F) {
@@ -232,6 +240,41 @@ public final class ClientVoice {
                 s.receiver = gp[0] > 0F;
             }
         }
+    }
+
+    /** 近接ボイスチャット：この距離までは同じ大きさ（ブロック） */
+    private static final double VOICE_FLAT = 4.0D;
+
+    /**
+     * 近接ボイスチャットの {音量(0〜1), 左右の寄り}。4ブロックまでは同じ大きさで、
+     * そこから聞こえる距離（leak）で聞こえなくなるまで小さくなる。話している人の方向から聞こえる。
+     */
+    private static float[] proximityGain(World world, Entity player, VoiceStream s) {
+        Entity speaker = world.getEntityByID(s.speakerId);
+        if (speaker == null) {
+            return new float[] {0F, 0F};
+        }
+        double range = s.leak > 0F ? s.leak : 20.0D;
+        double dx = speaker.posX - player.posX;
+        double dy = speaker.boundingBox.minY - player.boundingBox.minY;
+        double dz = speaker.posZ - player.posZ;
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float g;
+        if (d <= VOICE_FLAT) {
+            g = 1F;
+        } else if (d >= range) {
+            g = 0F;
+        } else {
+            g = (float) (1.0D - (d - VOICE_FLAT) / (range - VOICE_FLAT));
+        }
+        float pan = 0F;
+        double h = Math.sqrt(dx * dx + dz * dz);
+        if (h > 0.5D) {
+            double yr = Math.toRadians(player.rotationYaw);
+            double rightX = -Math.cos(yr), rightZ = -Math.sin(yr); // 自分の右手の向き
+            pan = (float) Math.max(-1.0D, Math.min(1.0D, (dx * rightX + dz * rightZ) / h)) * MAX_PAN;
+        }
+        return new float[] {g, pan};
     }
 
     /**
@@ -374,7 +417,8 @@ public final class ClientVoice {
      * 駅放送の {音量(0〜1), 左右の寄り(-1〜1), 一番大きく聞こえるスピーカーのエコーの種類（無ければ -1）,
      * 一番大きく聞こえるスピーカーとの正規化距離(0〜1), 2番目のスピーカーの分の割合(0〜1), その遅れ(サンプル)}。
      */
-    private static float[] stationGain(VoiceStream s, double x, double y, double z, float yaw) {
+    /** feetY は聞く人の足元の高さ */
+    private static float[] stationGain(VoiceStream s, double x, double feetY, double z, float yaw) {
         int[][] sps = s.speakers;
         float edge = s.edgeGain;
         double sumSq = 0.0D;
@@ -384,9 +428,14 @@ public final class ClientVoice {
         double bestFrac = 0.0D, bestDist = 0.0D;
         double secondG = 0.0D, secondDist = 0.0D;
         for (int[] sp : sps) {
+            // 高さは足元で判定する：足元が スピーカーの下 down ブロック 〜 上 up ブロック の間なら範囲内。
+            // 一番大きく聞こえる高さはスピーカーのブロックの中ほどで、上下それぞれの端に向かって小さくなる
             double cx = sp[0] + 0.5D, cy = sp[1] + 0.5D, cz = sp[2] + 0.5D;
-            double hx = sp[3] / 2.0D, hy = sp[4] / 2.0D, hz = sp[5] / 2.0D;
-            double dx = x - cx, dy = y - cy, dz = z - cz;
+            int up = sp[4];
+            int down = sp.length > 7 ? sp[7] : up;
+            double dx = x - cx, dy = feetY - cy, dz = z - cz;
+            double hx = sp[3] / 2.0D, hz = sp[5] / 2.0D;
+            double hy = (dy >= 0.0D ? up : down) + 0.5D;
             if (Math.abs(dx) > hx || Math.abs(dy) > hy || Math.abs(dz) > hz) {
                 continue; // 範囲の外
             }

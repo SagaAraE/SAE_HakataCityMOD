@@ -93,9 +93,11 @@ public final class VoiceSender {
                     : mode == ItemConductorMic.MODE_CALL ? BroadcastType.CREW_CALL : BroadcastType.TRAIN;
         } else if (held != null && held.getItem() instanceof ItemStationMic) {
             want = BroadcastType.STATION;
+        } else {
+            want = BroadcastType.PROXIMITY; // マイクを持っていなければ近接ボイスチャット（誰でも使える）
         }
         boolean shouldSend = keyDown && want != 0 && !deniedUntilRelease && mc.currentScreen == null;
-        if (shouldSend && !transmitting && !ClientState.canBroadcast) {
+        if (shouldSend && !transmitting && want != BroadcastType.PROXIMITY && !ClientState.canBroadcast) {
             mc.thePlayer.addChatMessage(new ChatComponentTranslation("sae_hakatacity.msg.noPermission"));
             deniedUntilRelease = true;
             shouldSend = false;
