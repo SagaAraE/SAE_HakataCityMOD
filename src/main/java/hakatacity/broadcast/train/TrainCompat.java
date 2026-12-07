@@ -258,6 +258,127 @@ public final class TrainCompat {
         return null;
     }
 
+    // ---------------------------------------------------------------- 車両の放送・扉
+
+    /** RTMの車両の状態の番号：扉（bit0 右・bit1 左）、放送の選択 */
+    public static final int STATE_DOOR = 4;
+    public static final int STATE_ANNOUNCEMENT = 9;
+
+    /** 車両の設定の放送一覧（{表示名, "ドメイン:音"} の並び）。無ければ null。 */
+    public static String[][] getAnnouncements(Entity train) {
+        Object modelSet = call(train, "getModelSet");
+        Object cfg = modelSet != null ? call(modelSet, "getConfig") : null;
+        Object v = cfg != null ? readField(cfg, "sound_Announcement") : null;
+        return v instanceof String[][] ? (String[][]) v : null;
+    }
+
+    /** 車両のモデルの名前（設定ファイルの trainName）。取れなければ null。 */
+    public static String getModelName(Entity train) {
+        Object modelSet = call(train, "getModelSet");
+        Object cfg = modelSet != null ? call(modelSet, "getConfig") : null;
+        Object v = cfg != null ? call(cfg, "getName") : null;
+        return v instanceof String ? (String) v : null;
+    }
+
+    public static int getStateData(Entity train, int id) {
+        try {
+            Method m = findMethod(train.getClass(), "getTrainStateData", int.class);
+            Object v = m != null ? m.invoke(train, id) : null;
+            return v instanceof Number ? ((Number) v).intValue() : 0;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** 編成全体に状態を設定する（サーバー側）。 */
+    public static boolean setStateData(Entity train, int id, int data) {
+        try {
+            Method m = findMethod(train.getClass(), "setTrainStateData", int.class, byte.class);
+            if (m == null) {
+                return false;
+            }
+            m.invoke(train, id, (byte) data);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static float getSpeed(Entity train) {
+        Object v = call(train, "getSpeed");
+        return v instanceof Number ? ((Number) v).floatValue() : 0F;
+    }
+
+    public static int getTrainDirection(Entity train) {
+        Object v = call(train, "getTrainDirection");
+        return v instanceof Number ? ((Number) v).intValue() : 0;
+    }
+
+    /** RTMの放送と同じように、編成の全車両から音を鳴らす（サーバー側）。 */
+    public static void playOnFormation(Entity train, String sound, float range) {
+        String[] sa = sound.split(":");
+        if (sa.length != 2) {
+            return;
+        }
+        try {
+            Class<?> core = Class.forName("jp.ngt.rtm.RTMCore");
+            Field pf = core.getField("proxy");
+            Object proxy = pf.get(null);
+            Method play = findMethod(proxy.getClass(), "playSound", Entity.class,
+                    net.minecraft.util.ResourceLocation.class, float.class, float.class, float.class);
+            if (play == null) {
+                return;
+            }
+            net.minecraft.util.ResourceLocation rl = new net.minecraft.util.ResourceLocation(sa[0], sa[1]);
+            for (Entity car : getFormationCars(train)) {
+                play.invoke(proxy, car, rl, 1.0F, 1.0F, range);
+            }
+        } catch (Throwable ignored) {
+            // RTM の仕組みが違えば鳴らさない
+        }
+    }
+
+    /**
+     * その点が車両の右側（車両のモデルの右）にあれば 1、左なら -1、中央（minSide 未満）なら 0。
+     * 右は、車両のモデルの前（rotationYaw の向き）を向いたときの右。
+     */
+    public static int sideOfCar(Entity train, double x, double z, double minSide) {
+        double yaw = Math.toRadians(train.rotationYaw);
+        double rightX = -Math.cos(yaw), rightZ = Math.sin(yaw);
+        double side = (x - train.posX) * rightX + (z - train.posZ) * rightZ;
+        if (Math.abs(side) < minSide) {
+            return 0;
+        }
+        return side > 0.0D ? 1 : -1;
+    }
+
+    /**
+     * プレイヤーが、編成の両端の乗務員室か運転台にいるか（MC通話・ベルの聞こえる範囲）。
+     */
+    public static boolean isInCab(EntityPlayer player, List<Entity> cars, double zone) {
+        Entity riding = player.ridingEntity;
+        if (riding != null) {
+            if (cars.contains(riding)) {
+                return true;
+            }
+            if (isFloor(riding)) {
+                Entity car = getFloorVehicle(riding);
+                return car != null && cars.contains(car) && isInCrewZone(car, cars, riding.posX, riding.posZ, zone);
+            }
+        }
+        for (int i = 0; i < cars.size(); i++) {
+            if (i != 0 && i != cars.size() - 1) {
+                continue;
+            }
+            Entity car = cars.get(i);
+            if (isInsideCar(car, getHalfLength(car), player.posX, player.posY + 1.0D, player.posZ, 0.0D)
+                    && isInCrewZone(car, cars, player.posX, player.posZ, zone)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ---------------------------------------------------------------- リフレクションの小道具
 
     private static Object call(Object target, String name) {

@@ -55,6 +55,10 @@ public class CommonProxy {
     }
 
     /** 遠隔放送の状態が届いた。 */
+    /** ベルを鳴らす（クライアントのみ）。 */
+    public void playBell(int carId) {
+    }
+
     public void handleRemoteState(hakatacity.network.MsgRemoteState msg) {
     }
 

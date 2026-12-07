@@ -40,6 +40,12 @@ public class ClientEvents {
     /** 放送設定画面を開くキー（初期値 F7） */
     public static final KeyBinding SETTINGS =
             new KeyBinding("key.sae_hakatacity.settings", Keyboard.KEY_F7, "key.categories.sae_hakatacity");
+    public static final KeyBinding DOOR_OPEN =
+            new KeyBinding("key.sae_hakatacity.doorOpen", Keyboard.KEY_RBRACKET, "key.categories.sae_hakatacity");
+    public static final KeyBinding DOOR_CLOSE =
+            new KeyBinding("key.sae_hakatacity.doorClose", Keyboard.KEY_LBRACKET, "key.categories.sae_hakatacity");
+    public static final KeyBinding BELL =
+            new KeyBinding("key.sae_hakatacity.bell", Keyboard.KEY_O, "key.categories.sae_hakatacity");
 
     /** 範囲の枠線を表示する距離（ブロック） */
     private static final double RANGE_VIEW_DISTANCE = 96.0D;
@@ -50,6 +56,9 @@ public class ClientEvents {
     public static void registerKeys() {
         ClientRegistry.registerKeyBinding(TALK);
         ClientRegistry.registerKeyBinding(SETTINGS);
+        ClientRegistry.registerKeyBinding(DOOR_OPEN);
+        ClientRegistry.registerKeyBinding(DOOR_CLOSE);
+        ClientRegistry.registerKeyBinding(BELL);
     }
 
     @SubscribeEvent
@@ -58,6 +67,8 @@ public class ClientEvents {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
+        hakatacity.client.audio.BellPlayer.tick();
+        crewKeys(mc);
         hakatacity.network.MsgOpenRemoteGui remote = pendingRemoteGui;
         if (remote != null) {
             pendingRemoteGui = null;
@@ -79,6 +90,57 @@ public class ClientEvents {
         VoiceSender.tick(keyDown);
         hakatacity.client.audio.RemoteVoice.tick();
         ClientVoice.tick();
+    }
+
+    // ---------------------------------------------------------------- 乗務員室からの車両の操作
+
+    /** ←→ と I は RTM の運転台の操作と同じキーなので、キー設定を使わずに直接読む（RTMと取り合わないように） */
+    private static boolean prevLeft, prevRight, prevPlay;
+    private static int bellCooldown;
+
+    private static void crewKeys(Minecraft mc) {
+        boolean active = mc.thePlayer != null && mc.currentScreen == null && mc.inGameHasFocus;
+        boolean left = active && Keyboard.isKeyDown(Keyboard.KEY_LEFT);
+        boolean right = active && Keyboard.isKeyDown(Keyboard.KEY_RIGHT);
+        boolean play = active && Keyboard.isKeyDown(Keyboard.KEY_I);
+        if (active) {
+            // 運転台に着席している人は RTM の操作に任せる
+            boolean driver = hakatacity.broadcast.train.TrainCompat.isTrain(mc.thePlayer.ridingEntity);
+            if (!driver) {
+                if (left && !prevLeft) {
+                    sendCrew(hakatacity.network.MsgCrewAction.ANNOUNCE_PREV);
+                }
+                if (right && !prevRight) {
+                    sendCrew(hakatacity.network.MsgCrewAction.ANNOUNCE_NEXT);
+                }
+                if (play && !prevPlay) {
+                    sendCrew(hakatacity.network.MsgCrewAction.ANNOUNCE_PLAY);
+                }
+            }
+            net.minecraft.item.ItemStack held = mc.thePlayer.getHeldItem();
+            boolean key = held != null && held.getItem() instanceof hakatacity.broadcast.item.ItemConductorKey;
+            if (DOOR_OPEN.isPressed() && key) {
+                sendCrew(hakatacity.network.MsgCrewAction.DOOR_OPEN);
+            }
+            if (DOOR_CLOSE.isPressed() && key) {
+                sendCrew(hakatacity.network.MsgCrewAction.DOOR_CLOSE);
+            }
+            // ベル：押しっぱなしなら 2tick に1回ずつ鳴らす
+            if (bellCooldown > 0) {
+                bellCooldown--;
+            }
+            if (BELL.getIsKeyPressed() && bellCooldown == 0) {
+                sendCrew(hakatacity.network.MsgCrewAction.BELL);
+                bellCooldown = 2;
+            }
+        }
+        prevLeft = left;
+        prevRight = right;
+        prevPlay = play;
+    }
+
+    private static void sendCrew(byte action) {
+        hakatacity.network.HakataNetwork.CHANNEL.sendToServer(new hakatacity.network.MsgCrewAction(action));
     }
 
     /** サーバーに最後に知らせた「座席での破壊を止める」設定（null = まだ知らせていない） */

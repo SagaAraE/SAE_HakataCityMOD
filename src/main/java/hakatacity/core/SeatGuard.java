@@ -72,5 +72,6 @@ public class SeatGuard {
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         ENABLED.remove(event.player.getUniqueID());
+        CrewControl.forget(event.player);
     }
 }
