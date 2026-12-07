@@ -88,32 +88,59 @@ public final class BellPlayer {
         if (data == null) {
             return;
         }
+        playBytes(data, (float) mc.thePlayer.posX, (float) mc.thePlayer.posY, (float) mc.thePlayer.posZ, 0, 0.0F);
+    }
+
+    /**
+     * 音のファイル（ogg の中身）を Minecraft の音の仕組みでそのまま鳴らす（ゲームのスレッドから呼ぶ）。
+     * @param attModel 0 = 距離で小さくならない、2 = dist ブロックで聞こえなくなるまで小さくなる
+     */
+    public static void playBytes(final byte[] bytes, float x, float y, float z, int attModel, float dist) {
         SoundSystem snd = soundSystem();
-        if (snd == null) {
+        if (snd == null || bytes == null) {
             return;
         }
-        final byte[] bytes = data;
-        String id = "sae_bell_" + (counter++) + ".ogg";
-        URL url = new URL(null, "saebell:" + id, new URLStreamHandler() {
-            @Override
-            protected URLConnection openConnection(URL u) {
-                return new URLConnection(u) {
-                    @Override
-                    public void connect() {
-                    }
+        String id = "sae_snd_" + (counter++) + ".ogg";
+        URL url;
+        try {
+            url = new URL(null, "saesnd:" + id, new URLStreamHandler() {
+                @Override
+                protected URLConnection openConnection(URL u) {
+                    return new URLConnection(u) {
+                        @Override
+                        public void connect() {
+                        }
 
-                    @Override
-                    public InputStream getInputStream() {
-                        return new ByteArrayInputStream(bytes);
-                    }
-                };
-            }
-        });
-        float x = (float) mc.thePlayer.posX, y = (float) mc.thePlayer.posY, z = (float) mc.thePlayer.posZ;
-        // 距離で小さくならない（ATTENUATION_NONE = 0）鳴らし方で、聞く人の位置に置く
-        String source = snd.quickPlay(false, url, id, false, x, y, z, 0, 0.0F);
+                        @Override
+                        public InputStream getInputStream() {
+                            return new ByteArrayInputStream(bytes);
+                        }
+                    };
+                }
+            });
+        } catch (IOException e) {
+            return;
+        }
+        String source = snd.quickPlay(false, url, id, false, x, y, z, attModel, dist);
         if (source != null) {
             snd.setVolume(source, 1.0F);
+        }
+    }
+
+    /** mod に入っている音のファイルを読む */
+    public static byte[] readResource(String path) {
+        InputStream in = BellPlayer.class.getResourceAsStream(path);
+        if (in == null) {
+            return null;
+        }
+        try {
+            try {
+                return readAll(in);
+            } finally {
+                in.close();
+            }
+        } catch (IOException e) {
+            return null;
         }
     }
 

@@ -18,7 +18,6 @@ public final class ModContent {
     public static CreativeTabs tab;
     public static Item conductorMic;
     public static Item stationMic;
-    public static Item conductorKey;
     public static Block stationSpeaker;
     public static Block remoteBroadcaster;
 
@@ -38,9 +37,6 @@ public final class ModContent {
 
         stationMic = new ItemStationMic();
         GameRegistry.registerItem(stationMic, "station_mic");
-
-        conductorKey = new hakatacity.broadcast.item.ItemConductorKey();
-        GameRegistry.registerItem(conductorKey, "conductor_key");
 
         stationSpeaker = new BlockStationSpeaker();
         GameRegistry.registerBlock(stationSpeaker, ItemBlockStationSpeaker.class, "station_speaker");

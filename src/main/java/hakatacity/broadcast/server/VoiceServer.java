@@ -173,6 +173,7 @@ public class VoiceServer {
             finish(s);
         }
         RemoteBroadcastServer.tick();
+        hakatacity.core.DoorChime.tick();
     }
 
     private static void handle(Event e) {

@@ -46,6 +46,8 @@ public class ClientEvents {
             new KeyBinding("key.sae_hakatacity.doorClose", Keyboard.KEY_LBRACKET, "key.categories.sae_hakatacity");
     public static final KeyBinding BELL =
             new KeyBinding("key.sae_hakatacity.bell", Keyboard.KEY_O, "key.categories.sae_hakatacity");
+    public static final KeyBinding CHIME =
+            new KeyBinding("key.sae_hakatacity.chime", Keyboard.KEY_RETURN, "key.categories.sae_hakatacity");
 
     /** 範囲の枠線を表示する距離（ブロック） */
     private static final double RANGE_VIEW_DISTANCE = 96.0D;
@@ -59,6 +61,7 @@ public class ClientEvents {
         ClientRegistry.registerKeyBinding(DOOR_OPEN);
         ClientRegistry.registerKeyBinding(DOOR_CLOSE);
         ClientRegistry.registerKeyBinding(BELL);
+        ClientRegistry.registerKeyBinding(CHIME);
     }
 
     @SubscribeEvent
@@ -68,6 +71,7 @@ public class ClientEvents {
         }
         Minecraft mc = Minecraft.getMinecraft();
         hakatacity.client.audio.BellPlayer.tick();
+        hakatacity.client.audio.DoorChimePlayer.tick();
         crewKeys(mc);
         hakatacity.network.MsgOpenRemoteGui remote = pendingRemoteGui;
         if (remote != null) {
@@ -97,6 +101,7 @@ public class ClientEvents {
     /** ←→ と I は RTM の運転台の操作と同じキーなので、キー設定を使わずに直接読む（RTMと取り合わないように） */
     private static boolean prevLeft, prevRight, prevPlay;
     private static int bellCooldown;
+    private static int chimeCooldown;
 
     private static void crewKeys(Minecraft mc) {
         boolean active = mc.thePlayer != null && mc.currentScreen == null && mc.inGameHasFocus;
@@ -117,12 +122,10 @@ public class ClientEvents {
                     sendCrew(hakatacity.network.MsgCrewAction.ANNOUNCE_PLAY);
                 }
             }
-            net.minecraft.item.ItemStack held = mc.thePlayer.getHeldItem();
-            boolean key = held != null && held.getItem() instanceof hakatacity.broadcast.item.ItemConductorKey;
-            if (DOOR_OPEN.isPressed() && key) {
+            if (DOOR_OPEN.isPressed()) {
                 sendCrew(hakatacity.network.MsgCrewAction.DOOR_OPEN);
             }
-            if (DOOR_CLOSE.isPressed() && key) {
+            if (DOOR_CLOSE.isPressed()) {
                 sendCrew(hakatacity.network.MsgCrewAction.DOOR_CLOSE);
             }
             // ベル：押しっぱなしなら 2tick に1回ずつ鳴らす
@@ -132,6 +135,15 @@ public class ClientEvents {
             if (BELL.getIsKeyPressed() && bellCooldown == 0) {
                 sendCrew(hakatacity.network.MsgCrewAction.BELL);
                 bellCooldown = 2;
+            }
+            // sd_ 車両の扉のチャイム：Enter（運転台に着席していればスペースも）を押している間、2tickごとに知らせる
+            if (chimeCooldown > 0) {
+                chimeCooldown--;
+            }
+            boolean chime = CHIME.getIsKeyPressed() || (driver && mc.gameSettings.keyBindJump.getIsKeyPressed());
+            if (chime && chimeCooldown == 0) {
+                sendCrew(hakatacity.network.MsgCrewAction.CHIME_HOLD);
+                chimeCooldown = 2;
             }
         }
         prevLeft = left;
@@ -159,6 +171,7 @@ public class ClientEvents {
     @SubscribeEvent
     public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         sentSeatGuard = null;
+        hakatacity.client.audio.DoorChimePlayer.clear();
         VoiceSender.reset();
         hakatacity.client.audio.RemoteVoice.clear();
         ClientVoice.clear();

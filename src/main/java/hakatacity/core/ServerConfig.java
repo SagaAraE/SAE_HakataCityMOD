@@ -21,7 +21,7 @@ public final class ServerConfig {
 
     /** 乗務員室とみなす範囲：先頭・最後尾車両の外側の端から何ブロック以内か */
     public static volatile double conductorZone = 3.0D;
-    /** 車掌キーで操作する扉の左右が逆になる車両がある場合に true */
+    /** 「]」「[」で操作する扉の左右が逆になる車両がある場合に true */
     public static volatile boolean doorSideInvert = false;
     /** 車内放送が車外へ漏れる距離（ブロック）。この距離で音量0になる */
     public static volatile double trainLeak = 4.0D;
@@ -55,7 +55,7 @@ public final class ServerConfig {
                 "乗務員室とみなす範囲：先頭・最後尾車両の外側の端から何ブロック以内か", 0.5D, 30.0D)
                 .getDouble(3.0D);
         doorSideInvert = config.get(CAT_TRAIN, "doorSideInvert", false,
-                "車掌キーで操作する扉の左右が逆になるときに true にする").getBoolean(false);
+                "「]」「[」で操作する扉の左右が逆になるときに true にする").getBoolean(false);
         trainLeak = config.get(CAT_TRAIN, "leakDistance", 4.0D,
                 "車内放送が車外へ漏れる距離（ブロック）。車両から離れるほど小さくなり、この距離で聞こえなくなる",
                 0.0D, 32.0D).getDouble(4.0D);

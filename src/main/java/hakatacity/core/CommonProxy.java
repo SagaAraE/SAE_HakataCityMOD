@@ -55,6 +55,10 @@ public class CommonProxy {
     }
 
     /** 遠隔放送の状態が届いた。 */
+    /** sd_ 車両の扉のチャイムを鳴らす（クライアントのみ）。 */
+    public void playDoorChime(int carId, int count) {
+    }
+
     /** ベルを鳴らす（クライアントのみ）。 */
     public void playBell(int carId) {
     }

@@ -33,5 +33,6 @@ public final class HakataNetwork {
         CHANNEL.registerMessage(MsgSeatGuard.Handler.class, MsgSeatGuard.class, 14, Side.SERVER);
         CHANNEL.registerMessage(MsgCrewAction.Handler.class, MsgCrewAction.class, 15, Side.SERVER);
         CHANNEL.registerMessage(MsgBell.Handler.class, MsgBell.class, 16, Side.CLIENT);
+        CHANNEL.registerMessage(MsgDoorChime.Handler.class, MsgDoorChime.class, 17, Side.CLIENT);
     }
 }

@@ -35,6 +35,11 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void playDoorChime(int carId, int count) {
+        hakatacity.client.audio.DoorChimePlayer.enqueue(carId, count);
+    }
+
+    @Override
     public void playBell(int carId) {
         hakatacity.client.audio.BellPlayer.enqueue(carId);
     }

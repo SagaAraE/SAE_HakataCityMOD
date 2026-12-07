@@ -1,6 +1,5 @@
 package hakatacity.core;
 
-import hakatacity.broadcast.item.ItemConductorKey;
 import hakatacity.broadcast.train.TrainCompat;
 import hakatacity.network.HakataNetwork;
 import hakatacity.network.MsgBell;
@@ -8,7 +7,6 @@ import hakatacity.network.MsgCrewAction;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
 
 import java.util.List;
@@ -19,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 乗務員室からの車両の操作（サーバー側）。どれもOPだけ、先頭・最後尾車両の乗務員室（または運転台）でだけ。
  *  ・車両の放送：←→で選び（運転台と共有）、I で流す（運転台に着席している人は RTM の操作に任せる）
- *  ・扉：車掌キーを持って「]」で開扉・「[」で閉扉。寄っている側の扉だけ。中央では何もしない
+ *  ・扉：「]」で開扉・「[」で閉扉（何も持っていなくてよい）。寄っている側の扉だけ。中央では何もしない
  *  ・ベル：O で、編成の両端の乗務員室・運転台に鳴らす（2tick に1回まで）
  * 条件に合わないときは、何も知らせずに無視する。
  */
@@ -64,6 +62,9 @@ public final class CrewControl {
             case MsgCrewAction.BELL:
                 bell(player, car);
                 break;
+            case MsgCrewAction.CHIME_HOLD:
+                DoorChime.hold(car);
+                break;
             default:
                 break;
         }
@@ -94,10 +95,6 @@ public final class CrewControl {
     }
 
     private static void door(EntityPlayerMP player, Entity car, boolean open) {
-        ItemStack held = player.getHeldItem();
-        if (held == null || !(held.getItem() instanceof ItemConductorKey)) {
-            return;
-        }
         double x = player.ridingEntity != null ? player.ridingEntity.posX : player.posX;
         double z = player.ridingEntity != null ? player.ridingEntity.posZ : player.posZ;
         int side = TrainCompat.sideOfCar(car, x, z, MIN_SIDE);
