@@ -136,7 +136,7 @@ public class ClientEvents {
                 sendCrew(hakatacity.network.MsgCrewAction.BELL);
                 bellCooldown = 2;
             }
-            // sd_ 車両の扉のチャイム：Enter（運転台に着席していればスペースも）を押している間、2tickごとに知らせる
+            // 扉のチャイム：Enter（運転台に着席していればスペースも）を押している間、2tickごとに知らせる
             if (chimeCooldown > 0) {
                 chimeCooldown--;
             }

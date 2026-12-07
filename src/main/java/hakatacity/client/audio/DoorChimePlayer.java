@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * sd_ 車両の扉のチャイム（クライアント側）。サーバーから「この車両で n 回」と届いたら、
+ * 扉のチャイム（クライアント側）。サーバーから「この車両で n 回」と届いたら、
  * 車両の位置から、1回ずつ続けて鳴らす（16ブロックで聞こえなくなるまで小さくなる）。
  */
 public final class DoorChimePlayer {

@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * sd_ 車両（trainName に「sd_」を含み、「sd_nc_」を含まない車両。大文字・小文字は区別しない）の扉のチャイム（サーバー側）。
+ * 扉のチャイム（サーバー側）。車両の json に "doorChime": true が書かれた車両だけ。
  *  ・扉が開いたら1回、閉まったら2回、その車両の位置から鳴らす（RTMの操作・コマンド・このmodの操作のどれでも）
  *  ・乗務員室で Enter（運転台に着席していればスペースも）を押している間は、チャイムを切れ目なく繰り返す。
  *    その間は、開扉・閉扉のチャイムは鳴らさない。離したら、鳴っている1回を最後まで鳴らして止まる
@@ -35,13 +35,9 @@ public final class DoorChime {
     private DoorChime() {
     }
 
-    /** 対象の車両か（「sd_」「sd_nc_」は大文字・小文字を区別しない） */
+    /** 対象の車両か（車両の json に "doorChime": true が書かれている） */
     public static boolean isTarget(String trainName) {
-        if (trainName == null) {
-            return false;
-        }
-        String n = trainName.toLowerCase(java.util.Locale.ROOT);
-        return n.contains("sd_") && !n.contains("sd_nc_");
+        return TrainJsonIndex.doorChime(trainName);
     }
 
     /** 乗務員室で繰り返しのキーを押している（CrewControl から2tickごとに呼ばれる）。編成の全車両に印を付ける。 */

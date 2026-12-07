@@ -17,7 +17,7 @@ public class MsgCrewAction implements IMessage {
     public static final byte DOOR_OPEN = 3;
     public static final byte DOOR_CLOSE = 4;
     public static final byte BELL = 5;
-    /** sd_ 車両の扉のチャイムを繰り返す（押している間、2tickごとに送る） */
+    /** 扉のチャイムを繰り返す（押している間、2tickごとに送る） */
     public static final byte CHIME_HOLD = 6;
 
     public byte action;

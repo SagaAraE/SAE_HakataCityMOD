@@ -33,6 +33,7 @@ public class CommonProxy {
 
     public void postInit(FMLPostInitializationEvent event) {
         TrainCompat.init();
+        TrainJsonIndex.start(); // 車両の json の "doorChime" を先に調べておく
     }
 
     // ---- クライアント専用の処理（サーバーでは何もしない） ----

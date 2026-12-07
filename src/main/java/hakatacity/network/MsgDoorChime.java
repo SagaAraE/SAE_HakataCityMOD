@@ -6,7 +6,7 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import hakatacity.HakataCityMod;
 import io.netty.buffer.ByteBuf;
 
-/** サーバー → クライアント：sd_ 車両の扉のチャイムを、この車両の位置から count 回鳴らす。 */
+/** サーバー → クライアント：扉のチャイムを、この車両の位置から count 回鳴らす。 */
 public class MsgDoorChime implements IMessage {
 
     public int carId;
