@@ -120,7 +120,7 @@ public class RenderKantera implements IItemRenderer {
     }
 
     /**
-     * フレア：レンズの中心に、いつもこちらを向く板を光を足し合わせる描き方で描く。
+     * フレア（円形で外へ薄くなる光）：レンズの中心に、いつもこちらを向く板を光を足し合わせる描き方で描く。
      * 遠くでも画面上で一定以上の大きさを保ち、レンズがこちらを向いているほど明るい（後ろからは見えない）。
      */
     private void drawFlare(int mode) {
