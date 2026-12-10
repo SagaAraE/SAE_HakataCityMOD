@@ -32,6 +32,8 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance().bus().register(events); // ClientTickEvent / 切断
         MinecraftForge.EVENT_BUS.register(events);          // 画面表示・範囲の枠線・ワールドを閉じたとき
         hakatacity.client.audio.BellPlayer.startIndex();    // 車両の zip のベルを先に探しておく
+        net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(
+                hakatacity.core.ModContent.kantera, new hakatacity.client.render.RenderKantera());
     }
 
     @Override
