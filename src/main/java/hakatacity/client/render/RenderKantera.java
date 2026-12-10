@@ -48,8 +48,16 @@ public class RenderKantera implements IItemRenderer {
         return type == ItemRenderType.ENTITY || type == ItemRenderType.INVENTORY;
     }
 
+    /** 手に持ったときの高さ（ブロック） */
+    private static final float HELD_HEIGHT = 0.7F;
+    /** 持ち手を握る位置（モデルの上端からの下がり、メタセコイアの単位） */
+    private static final float GRIP = 1.0F;
+
     @Override
     public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
+        if (type == ItemRenderType.EQUIPPED) {
+            return; // 三人称は renderHeld（プレイヤーを描くとき）で、手の位置に直接描く
+        }
         GL11.glPushMatrix();
         switch (type) {
             case INVENTORY:
@@ -59,25 +67,41 @@ public class RenderKantera implements IItemRenderer {
                 GL11.glRotatef(180.0F, 0.0F, 1.0F, 0.0F);
                 break;
             case ENTITY:
-                GL11.glScalef(0.6F / MODEL_HEIGHT, 0.6F / MODEL_HEIGHT, 0.6F / MODEL_HEIGHT);
+                GL11.glScalef(1.8F / MODEL_HEIGHT, 1.8F / MODEL_HEIGHT, 1.8F / MODEL_HEIGHT);
                 GL11.glTranslatef(0.0F, -MODEL_HEIGHT / 2.0F, 0.0F);
                 break;
             case EQUIPPED_FIRST_PERSON:
-                // 手元（0〜1 の枠）で、持ち手を握って本体がぶら下がる形
-                GL11.glTranslatef(0.6F, 0.35F, 0.6F);
-                GL11.glRotatef(-60.0F, 0.0F, 1.0F, 0.0F);
-                GL11.glScalef(0.7F / MODEL_HEIGHT, 0.7F / MODEL_HEIGHT, 0.7F / MODEL_HEIGHT);
-                GL11.glTranslatef(0.0F, -MODEL_HEIGHT + 1.5F, 0.0F);
+            default: {
+                // 画面右下で、持ち手を上にしてぶら下げる。レンズは斜めにこちらを向く
+                // （この座標は 0.4 倍に縮められているので、高さ 0.84 ブロック分 = 2.1）
+                float s = 2.1F / MODEL_HEIGHT;
+                GL11.glTranslatef(0.55F, 1.0F, 0.3F);
+                GL11.glScalef(s, s, s);
+                GL11.glTranslatef(0.0F, -MODEL_HEIGHT + GRIP, 0.0F);
                 break;
-            case EQUIPPED:
-            default:
-                // 三人称：手の位置に持ち手が来るように、本体を下げる
-                GL11.glTranslatef(0.6F, 0.3F, 0.5F);
-                GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
-                GL11.glScalef(0.6F / MODEL_HEIGHT, 0.6F / MODEL_HEIGHT, 0.6F / MODEL_HEIGHT);
-                GL11.glTranslatef(0.0F, -MODEL_HEIGHT + 1.5F, 0.0F);
-                break;
+            }
         }
+        draw(ItemKantera.getMode(item));
+        GL11.glPopMatrix();
+    }
+
+    /**
+     * 三人称：プレイヤーの右腕の手の位置に、持ち手を合わせて真下にぶら下げて描く（RenderPlayerEvent.Specials.Post から）。
+     * 腕を振っても、カンテラは常に真下を向く。レンズは体の前を向く。
+     */
+    public void renderHeld(net.minecraft.client.model.ModelRenderer arm, ItemStack item) {
+        GL11.glPushMatrix();
+        arm.postRender(0.0625F);
+        GL11.glTranslatef(-0.0625F, 0.625F, 0.0F); // 手の位置
+        // 腕の回転を打ち消して、体に対して真下を向かせる（postRender は Z→Y→X の順に回すので逆順に戻す）
+        GL11.glRotatef(-arm.rotateAngleX * (180F / (float) Math.PI), 1.0F, 0.0F, 0.0F);
+        GL11.glRotatef(-arm.rotateAngleY * (180F / (float) Math.PI), 0.0F, 1.0F, 0.0F);
+        GL11.glRotatef(-arm.rotateAngleZ * (180F / (float) Math.PI), 0.0F, 0.0F, 1.0F);
+        // プレイヤーの模型は下向きが +Y なので上下を返す（同時にレンズを体の前に向ける）
+        GL11.glRotatef(180.0F, 1.0F, 0.0F, 0.0F);
+        float s = HELD_HEIGHT / MODEL_HEIGHT;
+        GL11.glScalef(s, s, s);
+        GL11.glTranslatef(0.0F, -MODEL_HEIGHT + GRIP, 0.0F);
         draw(ItemKantera.getMode(item));
         GL11.glPopMatrix();
     }
