@@ -26,6 +26,15 @@ public class RenderKantera implements IItemRenderer {
     private static final ResourceLocation TEX_GREEN =
             new ResourceLocation(DOMAIN, "textures/models/kantera_lens_green.png");
 
+    private static final ResourceLocation TEX_FLARE = new ResourceLocation(DOMAIN, "textures/models/kantera_flare.png");
+
+    /** フレア：レンズの中心（モデルの座標）、大きさ（ブロック）、遠くでの最小の見た目の大きさ（距離に対する割合）、濃さ */
+    private static final float LENS_X = 0.0F, LENS_Y = 5.75F, LENS_Z = 3.3F;
+    private static final float FLARE_SIZE = 0.5F;
+    private static final float FLARE_MIN_ANGLE = 0.03F;
+    private static final float FLARE_ALPHA = 0.6F;
+    private static final java.nio.FloatBuffer MATRIX = org.lwjgl.BufferUtils.createFloatBuffer(16);
+
     /** モデルの高さ（メタセコイアの単位） */
     private static final float MODEL_HEIGHT = 19.0F;
 
@@ -102,7 +111,77 @@ public class RenderKantera implements IItemRenderer {
         float s = HELD_HEIGHT / MODEL_HEIGHT;
         GL11.glScalef(s, s, s);
         GL11.glTranslatef(0.0F, -MODEL_HEIGHT + GRIP, 0.0F);
-        draw(ItemKantera.getMode(item));
+        int mode = ItemKantera.getMode(item);
+        draw(mode);
+        if (mode != ItemKantera.OFF) {
+            drawFlare(mode);
+        }
+        GL11.glPopMatrix();
+    }
+
+    /**
+     * フレア：レンズの中心に、いつもこちらを向く板を光を足し合わせる描き方で描く。
+     * 遠くでも画面上で一定以上の大きさを保ち、レンズがこちらを向いているほど明るい（後ろからは見えない）。
+     */
+    private void drawFlare(int mode) {
+        MATRIX.clear();
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MATRIX);
+        float[] m = new float[16];
+        MATRIX.get(m);
+        // 目から見た座標に直す（列優先の並び）
+        float px = m[0] * LENS_X + m[4] * LENS_Y + m[8] * LENS_Z + m[12];
+        float py = m[1] * LENS_X + m[5] * LENS_Y + m[9] * LENS_Z + m[13];
+        float pz = m[2] * LENS_X + m[6] * LENS_Y + m[10] * LENS_Z + m[14];
+        float nx = m[8], ny = m[9], nz = m[10]; // レンズの向き（モデルの +Z）
+        float dist = (float) Math.sqrt(px * px + py * py + pz * pz);
+        float nlen = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (dist < 1.0E-3F || nlen < 1.0E-6F) {
+            return;
+        }
+        float facing = -(px * nx + py * ny + pz * nz) / (dist * nlen); // 1 = 正面からこちらを向く
+        if (facing <= 0.0F) {
+            return;
+        }
+        float half = Math.max(FLARE_SIZE, dist * FLARE_MIN_ANGLE) / 2.0F;
+        float r, g, b;
+        if (mode == ItemKantera.RED) {
+            r = 1.0F; g = 0.25F; b = 0.2F;
+        } else if (mode == ItemKantera.GREEN) {
+            r = 0.3F; g = 1.0F; b = 0.5F;
+        } else {
+            r = 1.0F; g = 1.0F; b = 0.95F;
+        }
+        float lastX = OpenGlHelper.lastBrightnessX, lastY = OpenGlHelper.lastBrightnessY;
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        GL11.glDepthMask(false);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(TEX_FLARE);
+        GL11.glColor4f(r, g, b, FLARE_ALPHA * facing);
+        // 目の方へ少しだけ寄せて、レンズにめり込まないようにする
+        float k = Math.max(0.0F, dist - 0.05F) / dist;
+        float cx = px * k, cy = py * k, cz = pz * k;
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glTexCoord2f(0.0F, 1.0F);
+        GL11.glVertex3f(cx - half, cy - half, cz);
+        GL11.glTexCoord2f(1.0F, 1.0F);
+        GL11.glVertex3f(cx + half, cy - half, cz);
+        GL11.glTexCoord2f(1.0F, 0.0F);
+        GL11.glVertex3f(cx + half, cy + half, cz);
+        GL11.glTexCoord2f(0.0F, 0.0F);
+        GL11.glVertex3f(cx - half, cy + half, cz);
+        GL11.glEnd();
+        GL11.glPopAttrib();
+        GL11.glDepthMask(true);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
         GL11.glPopMatrix();
     }
 
